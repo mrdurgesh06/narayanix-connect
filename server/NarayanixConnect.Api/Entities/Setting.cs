@@ -6,8 +6,8 @@ public class Setting : BaseEntity
     public const int SingletonId = 1;
 
     public string CompanyName { get; set; } = "NarayaniX Connect";
-    public string Email { get; set; } = "info@narayanixconnect.com";
-    public string Phone { get; set; } = "+91 XXXXX XXXXX";
+    public string Email { get; set; } = "info@narayanixconnect.in";
+    public string Phone { get; set; } = "+91 97614 95457";
     public string Address { get; set; } = "India";
     public string WorkingHours { get; set; } = "Monday - Saturday | 9:00 AM - 6:00 PM";
     public string Logo { get; set; } = string.Empty;

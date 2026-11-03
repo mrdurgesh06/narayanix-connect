@@ -11,7 +11,7 @@ function WhatsAppButton() {
 
   const openWhatsApp = () => {
     const message =
-      "Hello NARAYANIX Connect, I'd like to know more about your customer experience and business operations solutions.";
+      "Hello NarayaniX Connect, I'd like to know more about your customer experience and business operations solutions.";
 
     window.open(
       `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,

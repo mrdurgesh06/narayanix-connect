@@ -27,12 +27,12 @@ const contactChannels = [
   {
     icon: Mail,
     title: "Email Address",
-    lines: ["info@narayanixconnect.com"],
+    lines: ["info@narayanixconnect.in"],
   },
   {
     icon: Phone,
     title: "Phone Number",
-    lines: ["+91 XXXXX XXXXX"],
+    lines: ["+91 97614 95457"],
   },
   {
     icon: Clock,

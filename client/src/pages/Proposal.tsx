@@ -261,7 +261,7 @@ function Proposal() {
                       name="phone"
                       value={formData.phone}
                       onChange={handleChange}
-                      placeholder="+91 XXXXX XXXXX"
+                      placeholder="+91 97614 95457"
                       required
                       className={inputClass}
                     />

@@ -53,8 +53,8 @@ function Settings() {
 
   const [settings, setSettings] = useState({
     companyName: "NARAYANIX Connect",
-    email: "info@narayanixconnect.com",
-    phone: "+91 XXXXX XXXXX",
+    email: "info@narayanixconnect.in",
+    phone: "+91 97614 95457",
     address: "India",
     workingHours: "Monday - Saturday | 9:00 AM - 6:00 PM",
     logo: "",
