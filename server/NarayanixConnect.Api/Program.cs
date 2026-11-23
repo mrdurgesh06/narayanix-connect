@@ -192,6 +192,15 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0
         }));
 
+    // Public certificate verification: enough for a recruiter to check a few IDs, too little to guess IDs.
+    options.AddPolicy("verify", context =>
+        RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
+            Window = TimeSpan.FromMinutes(15),
+            QueueLimit = 0
+        }));
+
     options.AddPolicy("login", context =>
         RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
         {

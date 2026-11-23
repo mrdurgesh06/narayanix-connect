@@ -13,12 +13,14 @@ import IndustriesPage from "./pages/IndustriesPage";
 import Contact from "./pages/Contact";
 import Proposal from "./pages/Proposal";
 import FAQ from "./pages/FAQ";
+import VerifyCertificate from "./pages/VerifyCertificate";
 
 // Admin
 import Login from "./admin/Login";
 import Dashboard from "./admin/Dashboard";
 import Contacts from "./admin/Contacts";
 import Proposals from "./admin/Proposals";
+import Certificates from "./admin/Certificates";
 import Settings from "./admin/Settings";
 import Users from "./admin/Users";
 import ChangePassword from "./admin/ChangePassword";
@@ -68,6 +70,10 @@ function App() {
             path="/faq"
             element={<FAQ />}
           />
+
+          {/* Certificate verification (the QR code on every certificate opens /verify/<ID>) */}
+          <Route path="/verify" element={<VerifyCertificate />} />
+          <Route path="/verify/:id" element={<VerifyCertificate />} />
 
         </Route>
 
@@ -119,6 +125,15 @@ function App() {
             element={
               <RequireAccess permission={PERMISSIONS.proposalsView}>
                 <Proposals />
+              </RequireAccess>
+            }
+          />
+
+ <Route
+            path="certificates"
+            element={
+              <RequireAccess permission={PERMISSIONS.certificatesView}>
+                <Certificates />
               </RequireAccess>
             }
           />

@@ -18,6 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<AdminPermission> AdminPermissions => Set<AdminPermission>();
     public DbSet<Contact> Contacts => Set<Contact>();
     public DbSet<Proposal> Proposals => Set<Proposal>();
+    public DbSet<Certificate> Certificates => Set<Certificate>();
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<WebsiteContent> WebsiteContents => Set<WebsiteContent>();
 
@@ -92,6 +93,32 @@ public class AppDbContext : DbContext
             e.Property(x => x.Budget).HasMaxLength(100).IsRequired();
             e.Property(x => x.Message).HasMaxLength(4000).IsRequired();
             e.HasIndex(x => x.CreatedAt).HasDatabaseName("IX_nrx_con_proposal_CreatedAt");
+        });
+
+        modelBuilder.Entity<Certificate>(e =>
+        {
+            e.ToTable("nrx_con_certificate");
+            e.HasKey(x => x.Id).HasName("PK_nrx_con_certificate");
+            e.Property(x => x.CertificateId).HasMaxLength(40).IsRequired();
+            e.Property(x => x.ProgramType).HasMaxLength(20).IsRequired();
+            e.Property(x => x.StudentName).HasMaxLength(150).IsRequired();
+            e.Property(x => x.StudentEmail).HasMaxLength(256);
+            e.Property(x => x.College).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Domain).HasMaxLength(150).IsRequired();
+            e.Property(x => x.TechStack).HasMaxLength(300).IsRequired();
+            e.Property(x => x.ProjectName).HasMaxLength(150).IsRequired();
+            e.Property(x => x.ProjectDescription).HasMaxLength(200);
+            e.Property(x => x.ProjectLogoUrl).HasMaxLength(500);
+            e.Property(x => x.StartDate).HasColumnType("date");
+            e.Property(x => x.EndDate).HasColumnType("date");
+            e.Property(x => x.IssueDate).HasColumnType("date");
+            e.Property(x => x.Duration).HasMaxLength(50);
+            e.Property(x => x.SignerName).HasMaxLength(100).IsRequired();
+            e.Property(x => x.SignerDesignation).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            e.Property(x => x.RevokedReason).HasMaxLength(300);
+            e.HasIndex(x => x.CertificateId).IsUnique().HasDatabaseName("UQ_nrx_con_certificate_CertificateId");
+            e.HasIndex(x => x.CreatedAt).HasDatabaseName("IX_nrx_con_certificate_CreatedAt");
         });
 
         modelBuilder.Entity<Setting>(e =>

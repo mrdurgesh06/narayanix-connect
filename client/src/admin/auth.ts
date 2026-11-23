@@ -39,6 +39,10 @@ export const PERMISSIONS = {
   proposalsDelete: "proposals.delete",
   contentEdit: "content.edit",
   settingsEdit: "settings.edit",
+  certificatesView: "certificates.view",
+  certificatesCreate: "certificates.create",
+  certificatesEdit: "certificates.edit",
+  certificatesDelete: "certificates.delete",
 } as const;
 
 /** The server's error message if there is one, otherwise the fallback. */

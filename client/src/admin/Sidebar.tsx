@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Users,
   FileText,
+  Award,
   Settings,
   UserCog,
   KeyRound,
@@ -32,6 +33,7 @@ const menu: MenuItem[] = [
   { title: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
   { title: "Contacts", icon: Users, path: "/admin/contacts", permission: PERMISSIONS.contactsView },
   { title: "Proposals", icon: FileText, path: "/admin/proposals", permission: PERMISSIONS.proposalsView },
+  { title: "Certificates", icon: Award, path: "/admin/certificates", permission: PERMISSIONS.certificatesView },
   { title: "Users", icon: UserCog, path: "/admin/users", superAdminOnly: true },
   { title: "Settings", icon: Settings, path: "/admin/settings", permission: PERMISSIONS.settingsEdit },
 ];

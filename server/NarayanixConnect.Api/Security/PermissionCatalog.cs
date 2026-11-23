@@ -24,6 +24,10 @@ public static class PermissionCatalog
     public const string ProposalsDelete = "proposals.delete";
     public const string ContentEdit = "content.edit";
     public const string SettingsEdit = "settings.edit";
+    public const string CertificatesView = "certificates.view";
+    public const string CertificatesCreate = "certificates.create";
+    public const string CertificatesEdit = "certificates.edit";
+    public const string CertificatesDelete = "certificates.delete";
 
     public static readonly IReadOnlyList<PermissionInfo> Catalog = new List<PermissionInfo>
     {
@@ -33,6 +37,10 @@ public static class PermissionCatalog
         new(ProposalsDelete, "Delete proposals", "Proposals"),
         new(ContentEdit, "Edit website content", "Website content"),
         new(SettingsEdit, "Edit site settings (company info, logo, analytics)", "Settings"),
+        new(CertificatesView, "View certificates", "Certificates"),
+        new(CertificatesCreate, "Issue certificates (single / Excel import)", "Certificates"),
+        new(CertificatesEdit, "Edit, revoke and restore certificates", "Certificates"),
+        new(CertificatesDelete, "Delete certificates", "Certificates"),
     };
 
     public static readonly IReadOnlyList<string> AllKeys = Catalog.Select(p => p.Key).ToList();
@@ -62,6 +70,10 @@ public static class PermissionCatalog
 
         if (set.Contains(ContactsDelete)) set.Add(ContactsView);
         if (set.Contains(ProposalsDelete)) set.Add(ProposalsView);
+        if (set.Contains(CertificatesCreate) || set.Contains(CertificatesEdit) || set.Contains(CertificatesDelete))
+        {
+            set.Add(CertificatesView);
+        }
 
         return set.OrderBy(k => k, StringComparer.Ordinal).ToList();
     }
