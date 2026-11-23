@@ -78,7 +78,7 @@ function BulkImportModal({ onClose, onDone }: Props) {
   const [signerDesignation, setSignerDesignation] = useState(signer.designation);
   const [logoUrl, setLogoUrl] = useState("");
   const [fileName, setFileName] = useState("");
-  const [rows, setRows] = useState<ParsedRow[]>([]);
+  //const [rows, setRows] = useState<ParsedRow[]>([]);
   const [rawRows, setRawRows] = useState<Record<string, unknown>[]>([]);
   const [importing, setImporting] = useState(false);
   const [serverErrors, setServerErrors] = useState<string[]>([]);
