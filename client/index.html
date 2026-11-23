@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
@@ -23,8 +23,9 @@
       content="customer experience, business operations, customer success, lead management, digital engagement, CRM operations, quality assurance, NARAYANIX Connect"
     />
     <meta name="author" content="NARAYANIX Connect" />
-    <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="https://www.narayanixconnect.com/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="theme-color" content="#07142e" />
+    <link rel="canonical" href="https://narayanixconnect.in/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -34,8 +35,12 @@
       property="og:description"
       content="Technology-enabled customer experience, sales enablement and business operations for growing enterprises."
     />
-    <meta property="og:url" content="https://www.narayanixconnect.com/" />
-    <meta property="og:image" content="/images/logo/logo-light.png" />
+    <meta property="og:url" content="https://narayanixconnect.in/" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:image" content="https://narayanixconnect.in/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="NarayaniX Connect logo" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -44,25 +49,55 @@
       name="twitter:description"
       content="Technology-enabled customer experience, sales enablement and business operations for growing enterprises."
     />
-    <meta name="twitter:image" content="/images/logo/logo-light.png" />
+    <meta name="twitter:image" content="https://narayanixconnect.in/og-image.png" />
 
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "NARAYANIX Connect",
-        "parentOrganization": {
-          "@type": "Organization",
-          "name": "Narayanix Technologies"
-        },
-        "url": "https://www.narayanixconnect.com/",
-        "description": "Technology-enabled customer experience, sales enablement and business operations for growing enterprises.",
-        "sameAs": []
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://narayanixconnect.in/#organization",
+            "name": "NarayaniX Connect",
+            "alternateName": ["Narayanix Connect", "NARAYANIX Connect"],
+            "url": "https://narayanixconnect.in/",
+            "logo": "https://narayanixconnect.in/logo.png",
+            "image": "https://narayanixconnect.in/og-image.png",
+            "description": "Technology-enabled customer experience, sales enablement and business operations for growing enterprises.",
+            "parentOrganization": { "@type": "Organization", "name": "Narayanix Technologies" },
+            "areaServed": "IN",
+            "sameAs": []
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://narayanixconnect.in/#website",
+            "url": "https://narayanixconnect.in/",
+            "name": "NarayaniX Connect",
+            "alternateName": "Narayanix Connect",
+            "inLanguage": "en-IN",
+            "publisher": { "@id": "https://narayanixconnect.in/#organization" }
+          }
+        ]
       }
     </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>NarayaniX Connect - Customer Experience &amp; Business Operations, Powered by Technology</h1>
+      <p>
+        NarayaniX Connect designs and runs technology-enabled customer experience, sales enablement and
+        business operations programs for growing enterprises.
+      </p>
+      <ul>
+        <li><a href="/about">About NarayaniX Connect</a></li>
+        <li><a href="/services">Services</a></li>
+        <li><a href="/industries">Industries</a></li>
+        <li><a href="/faq">FAQ</a></li>
+        <li><a href="/contact">Contact</a></li>
+        <li><a href="/verify">Verify a Certificate</a></li>
+      </ul>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

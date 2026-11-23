@@ -22,10 +22,6 @@ function VerifyCertificate() {
   const [state, setState] = useState<State>(id ? { kind: "loading" } : { kind: "idle" });
 
   useEffect(() => {
-    document.title = "Verify Certificate | NarayaniX Connect";
-  }, []);
-
-  useEffect(() => {
     if (!id) {
       setState({ kind: "idle" });
       return;
@@ -144,7 +140,7 @@ function Result({ cert }: { cert: PublicCertificate }) {
             <p className={`mt-1 text-sm ${revoked ? "text-red-700/80" : "text-emerald-800/80"}`}>
               {revoked
                 ? "NarayaniX Connect has withdrawn this certificate. It is no longer valid."
-                : "Issued by NarayaniX Connect Pvt. Ltd. The details below match our records."}
+                : "Issued by NarayaniX Connect. The details below match our records."}
             </p>
           </div>
         </div>

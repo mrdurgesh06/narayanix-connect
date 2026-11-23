@@ -14,6 +14,7 @@ import Contact from "./pages/Contact";
 import Proposal from "./pages/Proposal";
 import FAQ from "./pages/FAQ";
 import VerifyCertificate from "./pages/VerifyCertificate";
+import RouteSeo from "./components/RouteSeo";
 
 // Admin
 import Login from "./admin/Login";
@@ -34,6 +35,8 @@ function App() {
     <BrowserRouter>
 
  <SettingsProvider>
+
+      <RouteSeo />
 
       <Routes>
 

@@ -39,6 +39,7 @@ const columns = [
     title: "Resources",
     links: [
       { label: "FAQ", to: "/faq" },
+      { label: "Verify Certificate", to: "/verify" },
       { label: "Technology", to: "/#technology" },
     ],
   },

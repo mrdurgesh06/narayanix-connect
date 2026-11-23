@@ -64,7 +64,7 @@ export function CertificatePage({ cert }: { cert: PublicCertificate }) {
         <img className="logo-main" src={logoFull} alt="NarayaniX Connect" />
 
         <div className="hc">
-          <div className="co">NARAYANIX CONNECT PVT. LTD.</div>
+          <div className="co">NARAYANIX CONNECT</div>
           <h1>CERTIFICATE OF {programWord.toUpperCase()} COMPLETION</h1>
           <div className="sub">
             {durationAdj ? `${durationAdj.replace(/^./, (c) => c.toUpperCase())} ` : ""}
@@ -97,7 +97,7 @@ export function CertificatePage({ cert }: { cert: PublicCertificate }) {
           ) : (
             "technical internship"
           )}{" "}
-          with <b>NarayaniX Connect Pvt. Ltd.</b> from <b>{formatDate(cert.startDate)}</b> to{" "}
+          with <b>NarayaniX Connect</b> from <b>{formatDate(cert.startDate)}</b> to{" "}
           <b>{formatDate(cert.endDate)}</b>.
         </p>
 
@@ -163,7 +163,7 @@ export function CertificatePage({ cert }: { cert: PublicCertificate }) {
           <div className="sl">{SIGNATURE_IMAGE ? <img src={SIGNATURE_IMAGE} alt="" /> : null}</div>
           <b>{cert.signerName}</b>
           <i>{cert.signerDesignation}</i>
-          <em>NarayaniX Connect Pvt. Ltd.</em>
+          <em>NarayaniX Connect</em>
         </div>
       </footer>
 
