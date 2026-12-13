@@ -161,12 +161,22 @@ public class AdminCertificatesController : ControllerBase
         {
             if (!await Available(entities)) return BadRequest(new { message = "Selected Azure image is invalid or unavailable. Check storage and reselect." });
             var adminId = User.AdminId();
-            var used = new HashSet<string>();
-
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var entity in entities)
             {
                 entity.CreatedByAdminId = adminId;
-                entity.CertificateId = await NewIdAsync(entity.ProgramType, entity.IssueDate.Year, used);
+                entity.CertificateId = Candidate(entity.ProgramType, entity.IssueDate.Year, used);
+            }
+            // Check all generated IDs with a single SQL round trip per attempt.
+            for (int attempt = 0; attempt < 5; attempt++)
+            {
+                var candidates = entities.Select(e => e.CertificateId).ToArray();
+                var taken = await _db.Certificates.Where(c => candidates.Contains(c.CertificateId))
+                    .Select(c => c.CertificateId).ToListAsync();
+                if (taken.Count == 0) break;
+                if (attempt == 4) throw new InvalidOperationException("Certificate ID collision");
+                foreach (var row in entities.Where(e => taken.Contains(e.CertificateId)))
+                    row.CertificateId = Candidate(row.ProgramType, row.IssueDate.Year, used);
             }
 
             _db.Certificates.AddRange(entities);
@@ -325,6 +335,10 @@ public class AdminCertificatesController : ControllerBase
         }
         catch (Exception) { return StatusCode(503, new { message = "Cannot read Azure assets. Check container and credentials." }); }
     }
+
+    [HttpPost("project-logo")]
+    [RequestSizeLimit(MaxLogoBytes + 1024 * 1024)]
+    public Task<IActionResult> LegacyUpload(IFormFile? image) => UploadProjectLogo("project", image);
 
     [HttpPost("assets/{kind}")]
     [RequestSizeLimit(MaxLogoBytes + 1024 * 1024)]
@@ -507,6 +521,15 @@ public class AdminCertificatesController : ControllerBase
             CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 
     /// <summary>NXC-INT-2026-7K9Q2M (INT = Internship, TRN = Training). Random, so IDs cannot be guessed.</summary>
+    private static string Candidate(string type, int year, HashSet<string> used)
+    {
+        var code = type == CertificateTypes.Training ? "TRN" : "INT";
+        string id;
+        do { id = $"NXC-{code}-{year}-{RandomNumberGenerator.GetString(IdAlphabet, 6)}"; }
+        while (!used.Add(id));
+        return id;
+    }
+
     private async Task<string> NewIdAsync(string programType, int year, HashSet<string> used)
     {
         var code = programType == CertificateTypes.Training ? "TRN" : "INT";

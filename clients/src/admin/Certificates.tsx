@@ -1,3 +1,4 @@
+import { CertificateSetup, useCatalog } from "./CertificateSetup";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Award, ExternalLink, FileSpreadsheet, Link2, Pencil, Plus, RefreshCw, Search, Trash2, Undo2, Ban } from "lucide-react";
@@ -18,6 +19,8 @@ const fadeUp = (delay = 0) => ({
 
 function Certificates() {
   const { can } = useAdminAuth();
+  const manage = can(PERMISSIONS.certificatesCreate) || can(PERMISSIONS.certificatesEdit);
+  const catalog = useCatalog(manage);
   const [items, setItems] = useState<AdminCertificate[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -149,6 +152,7 @@ function Certificates() {
         </div>
       </motion.div>
 
+      {manage && <CertificateSetup catalog={catalog} />}
       <motion.div {...fadeUp(0.05)} className="rounded-xl border border-navy-950/5 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-1 flex-wrap items-center gap-2">
@@ -177,7 +181,7 @@ function Certificates() {
           </div>
 
           {can(PERMISSIONS.certificatesCreate) && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button onClick={() => setShowBulk(true)} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-navy-900 hover:bg-slate-50">
                 <FileSpreadsheet size={15} /> Bulk import (Excel)
               </button>
@@ -292,7 +296,7 @@ function Certificates() {
       </motion.div>
 
       {showForm && (
-        <CertificateFormModal
+        <CertificateFormModal profiles={catalog.data.items}
           certificate={editing}
           onClose={() => setShowForm(false)}
           onSaved={() => {
@@ -303,7 +307,7 @@ function Certificates() {
       )}
 
       {showBulk && (
-        <BulkImportModal
+        <BulkImportModal profiles={catalog.data.items}
           onClose={() => setShowBulk(false)}
           onDone={() => {
             setShowBulk(false);

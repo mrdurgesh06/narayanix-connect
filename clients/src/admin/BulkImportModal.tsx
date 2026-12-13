@@ -1,10 +1,11 @@
+import { ProfilePicker, type Profile } from "./CertificateSetup";
 import { useMemo, useRef, useState } from "react";
 import { Download, FileSpreadsheet, Loader2, X } from "lucide-react";
 import toast from "react-hot-toast";
 
 import api from "../api/api";
 import { apiError } from "./auth";
-import { Field, LogoUpload, inputClass, loadSigner, saveSigner } from "./CertificateFormModal";
+import { Field, inputClass, loadSigner, saveSigner } from "./CertificateFormModal";
 import {
   emptyCertificateInput,
   toIsoDate,
@@ -20,7 +21,7 @@ const COLUMNS: { key: keyof CertificateInput; title: string; required: boolean; 
   { key: "college", title: "College", required: true, example: "ABC Institute of Technology" },
   { key: "domain", title: "Domain", required: true, example: "Full-Stack Development" },
   { key: "techStack", title: "Tech Stack", required: true, example: "React, Node.js, MongoDB" },
-  { key: "projectName", title: "Project Name", required: true, example: "SCORAM" },
+  { key: "projectName", title: "Project Name", required: false, example: "SCORAM" },
   { key: "projectDescription", title: "Project Description", required: false, example: "an Education Technology Platform" },
   { key: "startDate", title: "Start Date", required: true, example: "2026-06-01" },
   { key: "endDate", title: "End Date", required: true, example: "2026-08-31" },
@@ -70,19 +71,19 @@ const DATE_KEYS: (keyof CertificateInput)[] = ["startDate", "endDate", "issueDat
 
 type ParsedRow = { excelRow: number; input: CertificateInput; error: string | null };
 
-type Props = { onClose: () => void; onDone: () => void };
+type Props = { profiles: Profile[]; onClose: () => void; onDone: () => void };
 
-function BulkImportModal({ onClose, onDone }: Props) {
+function BulkImportModal({ profiles, onClose, onDone }: Props) {
   const signer = loadSigner();
   const [signerName, setSignerName] = useState(signer.name);
   const [signerDesignation, setSignerDesignation] = useState(signer.designation);
   const [company, setCompany] = useState("");
   const [signature, setSignature] = useState("");
-  const [logoUrl, setLogoUrl] = useState("");
+  const [project, setProject] = useState<Profile>();
   const [fileName, setFileName] = useState("");
   //const [rows, setRows] = useState<ParsedRow[]>([]);
   const [rawRows, setRawRows] = useState<Record<string, unknown>[]>([]);
-  const [pending, setPending] = useState(0);
+
   const [importing, setImporting] = useState(false);
   const [serverErrors, setServerErrors] = useState<string[]>([]);
   const picker = useRef<HTMLInputElement>(null);
@@ -106,13 +107,21 @@ function BulkImportModal({ onClose, onDone }: Props) {
       input.signature = signature;
       if (signature && (input.signerName !== signerName.trim() || input.signerDesignation !== signerDesignation.trim()))
         return { excelRow: i + 2, input, error: "Signature requires a matching batch signer and designation." };
-      if (!input.projectLogoUrl) input.projectLogoUrl = logoUrl;
+      const projectName = input.projectName || project?.name || "";
+      const match = profiles.find(p => p.active && p.kind === "project" && p.name.toLowerCase() === projectName.toLowerCase());
+      if (match) {
+        input.projectName = match.name;
+        input.projectDescription ||= match.detail;
+        input.projectLogoUrl = match.key;
+      } else if (project || profiles.some(p => p.active && p.kind === "project")) {
+        return {excelRow:i+2, input, error:"Unknown project. Check spelling or save it in Certificate setup."};
+      }
 
       return { excelRow: i + 2, input, error: validateCertificateInput(input) };
     });
 
   // Re-apply defaults whenever the signer / logo fields change.
-  const parsed = useMemo(() => build(rawRows), [rawRows, signerName, signerDesignation, logoUrl, company, signature]); // eslint-disable-line react-hooks/exhaustive-deps
+  const parsed = useMemo(() => build(rawRows), [rawRows, signerName, signerDesignation, project, profiles, company, signature]); // eslint-disable-line react-hooks/exhaustive-deps
   const errorCount = parsed.filter((r) => r.error).length;
 
   const downloadTemplate = async () => {
@@ -130,7 +139,8 @@ function BulkImportModal({ onClose, onDone }: Props) {
       ["3. Program Type must be Internship or Training."],
       ["4. Dates: write them as yyyy-mm-dd (2026-06-01) or dd-mm-yyyy (01-06-2026). Excel date cells also work."],
       ["5. Duration is optional: when empty it is calculated from the dates (e.g. 3 Months)."],
-      ["6. Signer Name / Designation and Project Logo URL are optional here: you can set them once in the upload window."],
+      ["6. Use a saved Project Name or leave blank for the batch project. Saved logos override Excel URLs."],
+      ["Use one batch signer. Leave signer columns blank or match the selected signer."],
       ["7. Student Email is optional and is never shown on the public verify page."],
     ]);
     help["!cols"] = [{ wch: 110 }];
@@ -172,6 +182,7 @@ function BulkImportModal({ onClose, onDone }: Props) {
   const doImport = async () => {
     if (parsed.length === 0 || errorCount > 0) return;
 
+    if (!signature && !window.confirm("Generate this batch without signatures?")) return;
     setImporting(true);
     setServerErrors([]);
     try {
@@ -216,23 +227,17 @@ function BulkImportModal({ onClose, onDone }: Props) {
           <section>
             <h3 className="text-sm font-extrabold text-navy-950">2. Common details (used for rows that leave them empty)</h3>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <ProfilePicker profiles={profiles} kind="company" value={company} onPick={p=>setCompany(p?.key??"")} />
+              <ProfilePicker profiles={profiles} kind="project" value={project?.key??""} name={project?.name} onPick={setProject}/>
+              <p className="sm:col-span-2 text-xs text-slate-600">Excel project names select their saved logos. Empty project cells use the batch project above.</p>
+              <div className="sm:col-span-2"><ProfilePicker profiles={profiles} kind="signature" value={signature} name={signerName}
+                onPick={p=>{setSignature(p?.key??"");setSignerName(p?.name??"");setSignerDesignation(p?.detail??"");}}/></div>
               <Field label="Signer name">
-                <input className={inputClass} value={signerName} maxLength={100} onChange={(e) => setSignerName(e.target.value)} />
+                <input className={inputClass} value={signerName} maxLength={100} onChange={e=>{setSignature("");setSignerName(e.target.value)}} />
               </Field>
               <Field label="Signer designation">
-                <input className={inputClass} value={signerDesignation} maxLength={100} onChange={(e) => setSignerDesignation(e.target.value)} />
+                <input className={inputClass} value={signerDesignation} maxLength={100} onChange={e=>{setSignature("");setSignerDesignation(e.target.value)}} />
               </Field>
-              <div className="sm:col-span-2">
-                <Field label="Batch company logo">
-                  <LogoUpload track={delta => setPending(n => n + delta)} kind="company" url={company} onUploaded={setCompany} onClear={() => setCompany("")} />
-                </Field>
-                <Field label="Batch signature (same signer for all rows)">
-                  <LogoUpload track={delta => setPending(n => n + delta)} kind="signature" url={signature} onUploaded={setSignature} onClear={() => setSignature("")} />
-                </Field>
-                <Field label="Project logo for this batch" hint="Optional. Use it when all students in this sheet worked on the same project.">
-                  <LogoUpload track={delta => setPending(n => n + delta)} url={logoUrl} onUploaded={setLogoUrl} onClear={() => setLogoUrl("")} />
-                </Field>
-              </div>
             </div>
           </section>
 
@@ -313,7 +318,7 @@ function BulkImportModal({ onClose, onDone }: Props) {
             <button onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
             <button
               onClick={doImport}
-              disabled={pending > 0 || importing || parsed.length === 0 || errorCount > 0}
+              disabled={importing || parsed.length === 0 || errorCount > 0}
               className="inline-flex items-center gap-2 rounded-lg bg-navy-900 px-5 py-2 text-sm font-bold text-white hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {importing && <Loader2 size={14} className="animate-spin" />}
