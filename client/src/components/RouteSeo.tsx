@@ -14,7 +14,7 @@ type PageSeo = { title: string; description: string; noindex?: boolean };
 
 const PAGES: Record<string, PageSeo> = {
   "/": {
-    title: "NarayaniX Connect | Customer Experience & Business Operations, Powered by Technology",
+    title: "NarayaniX Connect | Customer Support & BPO Services in India",
     description:
       "NarayaniX Connect designs and runs technology-enabled customer experience, sales enablement and business operations programs for growing enterprises, built on real-time analytics, CRM integration and AI-assisted quality monitoring.",
   },

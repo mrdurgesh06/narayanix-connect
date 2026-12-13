@@ -13,6 +13,8 @@ export interface PublicCertificate {
   techStack: string;
   projectName: string;
   projectDescription: string | null;
+  companyLogo: string | null;
+  signature: string | null;
   projectLogoUrl: string | null;
   startDate: string; // yyyy-mm-dd
   endDate: string; // yyyy-mm-dd
@@ -43,6 +45,8 @@ export interface CertificateInput {
   techStack: string;
   projectName: string;
   projectDescription: string;
+  companyLogo: string;
+  signature: string;
   projectLogoUrl: string;
   startDate: string; // yyyy-mm-dd
   endDate: string; // yyyy-mm-dd
@@ -61,6 +65,8 @@ export const emptyCertificateInput = (): CertificateInput => ({
   techStack: "",
   projectName: "",
   projectDescription: "",
+  companyLogo: "",
+  signature: "",
   projectLogoUrl: "",
   startDate: "",
   endDate: "",
@@ -167,7 +173,7 @@ export function validateCertificateInput(c: CertificateInput): string | null {
   if (c.endDate < c.startDate) return "End date is before the start date.";
   if (c.issueDate && !isIsoDate(c.issueDate)) return "Issue date is not a valid date.";
 
-  if (c.projectLogoUrl.trim() && !/^https?:\/\//i.test(c.projectLogoUrl.trim())) {
+  if (c.projectLogoUrl.trim() && !c.projectLogoUrl.startsWith("project/") && !/^https?:\/\//i.test(c.projectLogoUrl.trim())) {
     return "Project logo must be an http(s) link.";
   }
 

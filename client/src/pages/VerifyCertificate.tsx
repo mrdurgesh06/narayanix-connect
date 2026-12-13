@@ -164,7 +164,13 @@ function Result({ cert }: { cert: PublicCertificate }) {
       {!revoked && (
         <div className="text-center">
           <button
-            onClick={() => window.print()}
+            onClick={async () => {
+              const images = Array.from(document.querySelectorAll<HTMLImageElement>(".nxc-cert img"));
+              await Promise.allSettled(images.map(img => img.decode()));
+              if (images.some(img => !img.naturalWidth) &&
+                !window.confirm("Some certificate images are unavailable. Print without them?")) return;
+              window.print();
+            }}
             className="inline-flex items-center gap-2 rounded-xl bg-navy-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-navy-800"
           >
             <Download size={16} /> Download / Print PDF

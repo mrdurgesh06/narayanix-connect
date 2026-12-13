@@ -1,7 +1,7 @@
 // Runs after `vite build`. For every public page it writes dist/<page>/index.html with that page's own
 // <title>, description and canonical already in the HTML, so search engines see correct tags on the very
-// first response (before any JavaScript runs). It also refreshes the sitemap date.
-// This script never fails the deploy: on any problem it just logs and exits normally.
+// first response (before any JavaScript runs). It also checks that the public routes match the sitemap.
+
 // Keep PAGES in sync with src/components/RouteSeo.tsx.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -42,7 +42,7 @@ try {
   const indexPath = join(dist, "index.html");
   if (!existsSync(indexPath)) {
     console.log("[seo] dist/index.html not found, skipping.");
-    process.exit(0);
+    process.exit(1);
   }
 
   const base = readFileSync(indexPath, "utf8");
@@ -60,18 +60,25 @@ try {
     html = html.replace(/(<meta property="og:description"\s+content=")[^"]*(")/, `$1${esc(description)}$2`);
     html = html.replace(/(<meta name="twitter:description"\s+content=")[^"]*(")/, `$1${esc(description)}$2`);
 
+    html = html.replace(/<div id="root">[\s\S]*?<ul>/, '<div id="root"><h1>' + esc(title.split(" | ")[0]) + '</h1><p>' + esc(description) + '</p><ul>');
+    if (!html.includes('rel="canonical" href="' + url + '"')) throw Error("Canonical missing: " + route);
     const folder = join(dist, route);
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, "index.html"), html);
   }
 
   const sitemapPath = join(dist, "sitemap.xml");
-  if (existsSync(sitemapPath)) {
-    const today = new Date().toISOString().slice(0, 10);
-    writeFileSync(sitemapPath, readFileSync(sitemapPath, "utf8").replace(/<lastmod>[^<]*<\/lastmod>/g, `<lastmod>${today}</lastmod>`));
+  const map = readFileSync(sitemapPath, "utf8");
+  for (const path of ["/", ...Object.keys(PAGES)]) {
+    if (!map.includes("<loc>" + SITE + path + "</loc>")) throw Error("Missing sitemap entry " + path);
   }
-
-  console.log(`[seo] wrote ${Object.keys(PAGES).length} page(s) and refreshed the sitemap.`);
+  const token = process.env.GOOGLE_SITE_VERIFICATION;
+  if (token) {
+    if (!/^[A-Za-z0-9_-]+$/.test(token)) throw Error("Expected only Google verification token");
+    writeFileSync(indexPath, base.replace("</head>", '<meta name="google-site-verification" content="' + token + '"></head>'));
+  }
+  console.log("[seo] Public pages and sitemap checked.");
 } catch (error) {
-  console.warn("[seo] skipped:", error?.message ?? error);
+  console.error(error);
+  process.exitCode = 1;
 }

@@ -15,7 +15,7 @@ import {
 /* ---- Fill these in once, they appear on every certificate ---- */
 const COMPANY_WEBSITE = "www.narayanixconnect.in"; // printed in the footer
 const SEAL_IMAGE = ""; // optional: URL / import of the company seal (PNG with transparent background)
-const SIGNATURE_IMAGE = ""; // optional: URL / import of the signatory's signature
+
 /* -------------------------------------------------------------- */
 
 // 297mm in CSS pixels (96 dpi).
@@ -33,7 +33,14 @@ export function CertificatePage({ cert }: { cert: PublicCertificate }) {
   const nameClass =
     cert.studentName.length > 38 ? "name s" : cert.studentName.length > 26 ? "name m" : "name";
 
-  const watermark = cert.projectLogoUrl || logoFull;
+  const base = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
+  const image = (kind: string) => base + "/api/certificates/" + encodeURIComponent(cert.certificateId) + "/image/" + kind;
+  const active = cert.status === "Active";
+  const company = active && cert.companyLogo ? image("company") : logoFull;
+  const projectImage = active && cert.projectLogoUrl?.startsWith("project/") ? image("project")
+    : active ? cert.projectLogoUrl : null;
+  const signature = active && cert.signature ? image("signature") : "";
+  const watermark = projectImage || company;
 
   const project = (
     <>
@@ -58,10 +65,10 @@ export function CertificatePage({ cert }: { cert: PublicCertificate }) {
         <path className="ln" d="M297 20 L240 50 L200 30 L150 60" fill="none" />
       </svg>
 
-      <img className="wm" src={watermark} alt="" />
+      <img className="wm" src={watermark} onError={e => { e.currentTarget.hidden = true; }} alt="" />
 
       <header>
-        <img className="logo-main" src={logoFull} alt="NarayaniX Connect" />
+        <img className="logo-main" src={company} onError={e => { e.currentTarget.onerror = null; if (e.currentTarget.getAttribute("src") !== logoFull) e.currentTarget.src = logoFull; }} alt="NarayaniX Connect" />
 
         <div className="hc">
           <div className="co">NARAYANIX CONNECT</div>
@@ -74,10 +81,10 @@ export function CertificatePage({ cert }: { cert: PublicCertificate }) {
 
         {/* Optional project logo. Without one, an empty block keeps the title centred. */}
         <div className="proj">
-          {cert.projectLogoUrl ? (
+          {projectImage ? (
             <>
               <span>PROJECT</span>
-              <img src={cert.projectLogoUrl} alt={cert.projectName} />
+              <img src={projectImage} onError={e => { e.currentTarget.hidden = true; }} alt={cert.projectName} />
             </>
           ) : null}
         </div>
@@ -160,7 +167,7 @@ export function CertificatePage({ cert }: { cert: PublicCertificate }) {
         <div className="seal">{SEAL_IMAGE ? <img src={SEAL_IMAGE} alt="Company seal" /> : null}</div>
 
         <div className="sig">
-          <div className="sl">{SIGNATURE_IMAGE ? <img src={SIGNATURE_IMAGE} alt="" /> : null}</div>
+          <div className="sl">{signature ? <img src={signature} alt="Signature unavailable" /> : null}</div>
           <b>{cert.signerName}</b>
           <i>{cert.signerDesignation}</i>
           <em>NarayaniX Connect</em>
