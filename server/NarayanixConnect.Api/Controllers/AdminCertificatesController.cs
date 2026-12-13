@@ -1,3 +1,4 @@
+using NarayanixConnect.Api.Services;
 using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
@@ -27,14 +28,31 @@ public class AdminCertificatesController : ControllerBase
     private const string IdAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     private readonly AppDbContext _db;
-    private readonly UploadSettings _uploads;
+    private readonly CertificateAssets _uploads;
     private readonly ILogger<AdminCertificatesController> _logger;
 
-    public AdminCertificatesController(AppDbContext db, UploadSettings uploads, ILogger<AdminCertificatesController> logger)
+    public AdminCertificatesController(AppDbContext db, CertificateAssets uploads, ILogger<AdminCertificatesController> logger)
     {
         _db = db;
         _uploads = uploads;
         _logger = logger;
+    }
+
+    private async Task<bool> Available(IEnumerable<Certificate> certs)
+    {
+        try
+        {
+            var keys = certs.SelectMany(c => new[] { c.CompanyLogo, c.Signature,
+                CertificateAssets.Valid(c.ProjectLogoUrl, "project") ? c.ProjectLogoUrl : null });
+            foreach (var key in keys.OfType<string>().Distinct())
+            {
+                var bytes = await _uploads.Read(key, HttpContext.RequestAborted);
+                if (bytes == null || !HasValidSignature(Path.GetExtension(key).ToLowerInvariant(), bytes, bytes.Length))
+                    return false;
+            }
+            return true;
+        }
+        catch (Exception) { return false; }
     }
 
     /* ---------------- list ---------------- */
@@ -73,6 +91,7 @@ public class AdminCertificatesController : ControllerBase
 
         try
         {
+            if (!await Available(new[] { entity })) return BadRequest(new { message = "Selected Azure image is invalid or unavailable. Check storage and reselect." });
             entity.CreatedByAdminId = User.AdminId();
             entity.CertificateId = await NewIdAsync(entity.ProgramType, entity.IssueDate.Year, new HashSet<string>());
 
@@ -140,6 +159,7 @@ public class AdminCertificatesController : ControllerBase
 
         try
         {
+            if (!await Available(entities)) return BadRequest(new { message = "Selected Azure image is invalid or unavailable. Check storage and reselect." });
             var adminId = User.AdminId();
             var used = new HashSet<string>();
 
@@ -187,6 +207,7 @@ public class AdminCertificatesController : ControllerBase
                 return NotFound(new { success = false, message = "Certificate not found." });
             }
 
+            if (!await Available(new[] { changes })) return BadRequest(new { message = "Selected Azure image is invalid or unavailable. Check storage and reselect." });
             // The printed ID never changes (QR codes already point to it).
             cert.ProgramType = changes.ProgramType;
             cert.StudentName = changes.StudentName;
@@ -196,6 +217,8 @@ public class AdminCertificatesController : ControllerBase
             cert.TechStack = changes.TechStack;
             cert.ProjectName = changes.ProjectName;
             cert.ProjectDescription = changes.ProjectDescription;
+            cert.CompanyLogo = changes.CompanyLogo;
+            cert.Signature = changes.Signature;
             cert.ProjectLogoUrl = changes.ProjectLogoUrl;
             cert.StartDate = changes.StartDate;
             cert.EndDate = changes.EndDate;
@@ -278,12 +301,39 @@ public class AdminCertificatesController : ControllerBase
 
     /* ---------------- project logo upload ---------------- */
 
-    [HttpPost("project-logo")]
-    [RequirePermission(PermissionCatalog.CertificatesCreate)]
+    [HttpGet("assets/{kind}")]
+    public async Task<IActionResult> Assets(string kind, [FromQuery] string? key)
+    {
+        if (!User.HasPermission(PermissionCatalog.CertificatesCreate) &&
+            !User.HasPermission(PermissionCatalog.CertificatesEdit)) return Forbid();
+        if (kind is not ("company" or "signature" or "project")) return BadRequest();
+        Response.Headers.CacheControl = "private, no-store";
+        try
+        {
+            var ct = HttpContext.RequestAborted;
+            if (key != null)
+            {
+                if (!CertificateAssets.Valid(key, kind)) return BadRequest();
+                var bytes = await _uploads.Read(key, ct);
+                return bytes == null ? NotFound() : File(bytes, CertificateAssets.Mime(key));
+            }
+            var keys = new List<string>();
+            await foreach (var blob in _uploads.Store.GetBlobsAsync(prefix: kind + "/", cancellationToken: ct))
+                if (CertificateAssets.Valid(blob.Name, kind) && blob.Properties.ContentLength is > 0 and <= MaxLogoBytes)
+                    keys.Add(blob.Name);
+            return Ok(keys);
+        }
+        catch (Exception) { return StatusCode(503, new { message = "Cannot read Azure assets. Check container and credentials." }); }
+    }
+
+    [HttpPost("assets/{kind}")]
     [RequestSizeLimit(MaxLogoBytes + 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxLogoBytes + 1024 * 1024)]
-    public async Task<IActionResult> UploadProjectLogo(IFormFile? image)
+    public async Task<IActionResult> UploadProjectLogo(string kind, IFormFile? image)
     {
+        if (!User.HasPermission(PermissionCatalog.CertificatesCreate) &&
+            !User.HasPermission(PermissionCatalog.CertificatesEdit)) return Forbid();
+        if (kind is not ("company" or "signature" or "project")) return BadRequest();
         if (image is null || image.Length == 0)
         {
             return BadRequest(new { success = false, message = "No file uploaded." });
@@ -315,15 +365,14 @@ public class AdminCertificatesController : ControllerBase
                 return BadRequest(new { success = false, message = "The file is not a valid image." });
             }
 
-            var fileName = $"project-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}{extension}";
-            var fullPath = Path.Combine(_uploads.PhysicalPath, fileName);
-
-            await using (var target = new FileStream(fullPath, FileMode.CreateNew))
-            {
-                await image.CopyToAsync(target);
-            }
-
-            return Ok(new { success = true, image = $"{Request.Scheme}://{Request.Host}/uploads/{fileName}" });
+            var label = System.Text.RegularExpressions.Regex.Replace(
+                Path.GetFileNameWithoutExtension(image.FileName), "[^A-Za-z0-9_-]", "-").Trim('-','_');
+            if (label.Length == 0) label = kind;
+            var key = $"{kind}/{label[..Math.Min(label.Length, 100)]}-{Guid.NewGuid():N}{extension}";
+            await using var source = image.OpenReadStream();
+            await _uploads.Store.GetBlobClient(key).UploadAsync(source, overwrite: false,
+                cancellationToken: HttpContext.RequestAborted);
+            return Ok(new { image = key });
         }
         catch (Exception ex)
         {
@@ -397,8 +446,13 @@ public class AdminCertificatesController : ControllerBase
             return (null, "Please enter a valid student email address (or leave it empty).");
         }
 
-        // Only plain http(s) image links: never javascript:, data: etc.
-        if (logoUrl.Length > 0 &&
+        var company = string.IsNullOrEmpty(input.CompanyLogo) ? null : input.CompanyLogo;
+        var signature = string.IsNullOrEmpty(input.Signature) ? null : input.Signature;
+        if ((company != null && !CertificateAssets.Valid(company, "company")) ||
+            (signature != null && !CertificateAssets.Valid(signature, "signature")))
+            return (null, "Invalid company logo or signature.");
+
+        if (logoUrl.Length > 0 && !CertificateAssets.Valid(logoUrl, "project") &&
             !(Uri.TryCreate(logoUrl, UriKind.Absolute, out var uri) &&
               (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)))
         {
@@ -436,6 +490,7 @@ public class AdminCertificatesController : ControllerBase
             TechStack = techStack,
             ProjectName = projectName,
             ProjectDescription = projectDescription.Length == 0 ? null : projectDescription,
+            CompanyLogo = company, Signature = signature,
             ProjectLogoUrl = logoUrl.Length == 0 ? null : logoUrl,
             StartDate = start,
             EndDate = end,

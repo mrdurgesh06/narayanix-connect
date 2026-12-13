@@ -13,6 +13,7 @@ using NarayanixConnect.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
+builder.Services.AddSingleton<CertificateAssets>();
 
 // ------------------------------------------------------------------
 // Required configuration (secrets come from user-secrets / env vars,
@@ -193,6 +194,10 @@ builder.Services.AddRateLimiter(options =>
         }));
 
     // Public certificate verification: enough for a recruiter to check a few IDs, too little to guess IDs.
+    options.AddPolicy("certificateImages", context =>
+        RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
+        { PermitLimit = 240, Window = TimeSpan.FromMinutes(15), QueueLimit = 0 }));
+
     options.AddPolicy("verify", context =>
         RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
         {

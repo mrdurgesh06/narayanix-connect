@@ -108,6 +108,8 @@ public class AppDbContext : DbContext
             e.Property(x => x.TechStack).HasMaxLength(300).IsRequired();
             e.Property(x => x.ProjectName).HasMaxLength(150).IsRequired();
             e.Property(x => x.ProjectDescription).HasMaxLength(200);
+            e.Property(x => x.CompanyLogo).HasMaxLength(240);
+            e.Property(x => x.Signature).HasMaxLength(240);
             e.Property(x => x.ProjectLogoUrl).HasMaxLength(500);
             e.Property(x => x.StartDate).HasColumnType("date");
             e.Property(x => x.EndDate).HasColumnType("date");

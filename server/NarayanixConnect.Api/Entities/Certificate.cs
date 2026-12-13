@@ -30,6 +30,8 @@ public class Certificate : BaseEntity
     public string TechStack { get; set; } = string.Empty;     // e.g. React, Node.js, MongoDB
     public string ProjectName { get; set; } = string.Empty;   // e.g. SCORAM
     public string? ProjectDescription { get; set; }           // e.g. an Education Technology Platform
+    public string? CompanyLogo { get; set; }
+    public string? Signature { get; set; }
     public string? ProjectLogoUrl { get; set; }               // optional
 
     public DateOnly StartDate { get; set; }

@@ -1,3 +1,5 @@
+using NarayanixConnect.Api.Services;
+using NarayanixConnect.Api.Entities;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -54,5 +56,29 @@ public class CertificateController : ControllerBase
             _logger.LogError(ex, "Verify certificate failed");
             return StatusCode(500, new { success = false, message = "Unable to verify right now. Please try again." });
         }
+    }
+
+    [HttpGet("{id}/image/{kind}")]
+    [EnableRateLimiting("certificateImages")]
+    public async Task<IActionResult> Image(string id, string kind, [FromServices] CertificateAssets assets, CancellationToken ct)
+    {
+        Response.Headers["X-Robots-Tag"] = "noindex";
+        Response.Headers.CacheControl = "private, no-store";
+        if (!IdPattern.IsMatch(id)) return NotFound();
+        var cert = await _db.Certificates.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.CertificateId == id && c.Status == CertificateStatuses.Active, ct);
+        var key = kind switch
+        {
+            "company" => cert?.CompanyLogo, "project" => cert?.ProjectLogoUrl,
+            "signature" => cert?.Signature, _ => null
+        };
+        if (!CertificateAssets.Valid(key, kind)) return NotFound();
+        try
+        {
+            var bytes = await assets.Read(key!, ct);
+            return bytes == null ? NotFound() : File(bytes, CertificateAssets.Mime(key!));
+        }
+        catch (Azure.RequestFailedException ex) when (ex.Status == 404) { return NotFound(); }
+        catch (Exception) { return StatusCode(503); }
     }
 }
