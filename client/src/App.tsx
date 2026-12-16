@@ -21,7 +21,13 @@ import Login from "./admin/Login";
 import Dashboard from "./admin/Dashboard";
 import Contacts from "./admin/Contacts";
 import Proposals from "./admin/Proposals";
-import Certificates from "./admin/Certificates";
+import AllCertificates from "./admin/certificates/AllCertificates";
+import GenerateCertificate from "./admin/certificates/GenerateCertificate";
+import BulkGenerate from "./admin/certificates/BulkGenerate";
+import CertificateSettings from "./admin/certificates/CertificateSettings";
+import CompanyLogos from "./admin/certificates/CompanyLogos";
+import Projects from "./admin/certificates/Projects";
+import Signatories from "./admin/certificates/Signatories";
 import Settings from "./admin/Settings";
 import Users from "./admin/Users";
 import ChangePassword from "./admin/ChangePassword";
@@ -132,14 +138,14 @@ function App() {
             }
           />
 
- <Route
-            path="certificates"
-            element={
-              <RequireAccess permission={PERMISSIONS.certificatesView}>
-                <Certificates />
-              </RequireAccess>
-            }
-          />
+          {/* Certificates: every sidebar entry is its own page; the server enforces the same permissions on each API */}
+          <Route path="certificates" element={<RequireAccess permission={PERMISSIONS.certificatesView}><AllCertificates /></RequireAccess>} />
+          <Route path="certificates/generate" element={<RequireAccess permission={PERMISSIONS.certificatesCreate}><GenerateCertificate /></RequireAccess>} />
+          <Route path="certificates/bulk" element={<RequireAccess permission={PERMISSIONS.certificatesView}><BulkGenerate /></RequireAccess>} />
+          <Route path="certificates/settings" element={<RequireAccess permission={PERMISSIONS.certificatesSettings}><CertificateSettings /></RequireAccess>} />
+          <Route path="certificates/logos" element={<RequireAccess permission={PERMISSIONS.certificatesLogos}><CompanyLogos /></RequireAccess>} />
+          <Route path="certificates/projects" element={<RequireAccess permission={PERMISSIONS.certificatesProjects}><Projects /></RequireAccess>} />
+          <Route path="certificates/signatories" element={<RequireAccess permission={PERMISSIONS.certificatesSignatories}><Signatories /></RequireAccess>} />
 
  <Route
     path="settings"

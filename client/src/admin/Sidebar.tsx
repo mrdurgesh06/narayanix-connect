@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 
 import {
@@ -15,6 +15,14 @@ import {
   ShieldCheck,
   PanelLeftClose,
   PanelLeftOpen,
+  ChevronDown,
+  FilePlus2,
+  Layers,
+  Settings2,
+  Building2,
+  FolderKanban,
+  PenLine,
+  List,
 } from "lucide-react";
 
 import logo from "../assets/logo.png";
@@ -27,13 +35,26 @@ type MenuItem = {
   path: string;
   permission?: string;
   superAdminOnly?: boolean;
+  /** Sub-menu (the parent opens / closes it). A child is listed only if the admin has its permission. */
+  children?: { title: string; icon: typeof LayoutDashboard; path: string; permission: string; end?: boolean }[];
 };
+
+/** Certificates is an expandable group: every entry is its own route and its own page. */
+const certificateMenu: NonNullable<MenuItem["children"]> = [
+  { title: "All Certificates", icon: List, path: "/admin/certificates", permission: PERMISSIONS.certificatesView, end: true },
+  { title: "Generate Certificate", icon: FilePlus2, path: "/admin/certificates/generate", permission: PERMISSIONS.certificatesCreate },
+  { title: "Bulk Generate", icon: Layers, path: "/admin/certificates/bulk", permission: PERMISSIONS.certificatesView },
+  { title: "Certificate Settings", icon: Settings2, path: "/admin/certificates/settings", permission: PERMISSIONS.certificatesSettings },
+  { title: "Company Logos", icon: Building2, path: "/admin/certificates/logos", permission: PERMISSIONS.certificatesLogos },
+  { title: "Projects", icon: FolderKanban, path: "/admin/certificates/projects", permission: PERMISSIONS.certificatesProjects },
+  { title: "Authorized Signatories", icon: PenLine, path: "/admin/certificates/signatories", permission: PERMISSIONS.certificatesSignatories },
+];
 
 const menu: MenuItem[] = [
   { title: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
   { title: "Contacts", icon: Users, path: "/admin/contacts", permission: PERMISSIONS.contactsView },
   { title: "Proposals", icon: FileText, path: "/admin/proposals", permission: PERMISSIONS.proposalsView },
-  { title: "Certificates", icon: Award, path: "/admin/certificates", permission: PERMISSIONS.certificatesView },
+  { title: "Certificates", icon: Award, path: "/admin/certificates", permission: PERMISSIONS.certificatesView, children: certificateMenu },
   { title: "Users", icon: UserCog, path: "/admin/users", superAdminOnly: true },
   { title: "Settings", icon: Settings, path: "/admin/settings", permission: PERMISSIONS.settingsEdit },
 ];
@@ -47,9 +68,16 @@ function Sidebar() {
     item.superAdminOnly ? isSuperAdmin : item.permission ? can(item.permission) : true
   );
 
-  const [collapsed, setCollapsed] = useState(
-    () => localStorage.getItem("adminSidebarCollapsed") === "true"
-  );
+  const { pathname } = useLocation();
+  const inCertificates = pathname.startsWith("/admin/certificates");
+  const [certOpen, setCertOpen] = useState(true);
+
+  // Remembered choice wins; with no choice yet the rail starts collapsed on phones so the page has room.
+  const [collapsed, setCollapsed] = useState(() => {
+    const saved = localStorage.getItem("adminSidebarCollapsed");
+    if (saved !== null) return saved === "true";
+    return typeof window !== "undefined" && window.innerWidth < 768;
+  });
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -111,9 +139,73 @@ function Sidebar() {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 space-y-1 p-3">
+      <nav className="flex-1 space-y-1 overflow-y-auto p-3">
         {visibleMenu.map((item) => {
           const Icon = item.icon;
+
+          if (item.children) {
+            const children = item.children.filter((c) => can(c.permission));
+            if (children.length === 0) return null;
+            const open = certOpen || inCertificates;
+
+            // Collapsed rail: the icon goes straight to the first page this admin may open.
+            if (collapsed) {
+              return (
+                <NavLink
+                  key={item.path}
+                  to={children[0].path}
+                  title={item.title}
+                  className={`flex items-center justify-center rounded-lg px-2.5 py-2.5 text-sm font-semibold transition-all duration-200 ${
+                    inCertificates ? "bg-gold-500 text-navy-950" : "text-white/65 hover:bg-white/[0.06] hover:text-white"
+                  }`}
+                >
+                  <Icon size={18} className="flex-none" />
+                </NavLink>
+              );
+            }
+
+            return (
+              <div key={item.path}>
+                <button
+                  type="button"
+                  onClick={() => setCertOpen((o) => !o)}
+                  aria-expanded={open}
+                  aria-controls="certificates-submenu"
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm font-semibold transition-all duration-200 ${
+                    inCertificates ? "bg-white/[0.08] text-white" : "text-white/65 hover:bg-white/[0.06] hover:text-white"
+                  }`}
+                >
+                  <Icon size={18} className="flex-none text-gold-400" />
+                  <span className="flex-1 truncate text-left">{item.title}</span>
+                  <ChevronDown size={15} className={`flex-none transition-transform ${open ? "rotate-180" : ""}`} />
+                </button>
+
+                {open && (
+                  <div id="certificates-submenu" className="ml-2.5 mt-1 space-y-0.5 border-l border-white/10 pl-1.5">
+                    {children.map((child) => {
+                      const ChildIcon = child.icon;
+                      return (
+                        <NavLink
+                          key={child.path}
+                          to={child.path}
+                          end={child.end}
+                          title={child.title}
+                          className={({ isActive }) =>
+                            `flex items-center gap-2 rounded-md px-2 py-2 text-[13px] font-semibold transition ${
+                              isActive ? "bg-gold-500 text-navy-950" : "text-white/60 hover:bg-white/[0.06] hover:text-white"
+                            }`
+                          }
+                        >
+                          <ChildIcon size={15} className="flex-none" />
+                          <span className="truncate">{child.title}</span>
+                        </NavLink>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          }
 
           return (
             <NavLink
@@ -178,7 +270,7 @@ function Sidebar() {
               <span className="text-[11px] font-semibold text-emerald-400">System Secure</span>
             </div>
             <p className="mt-1 text-[10px] leading-4 text-white/35">
-              NARAYANIX Connect · Admin v2.0
+              NARAYANIX Connect · Admin v2.0 · {__BUILD_ID__}
             </p>
           </div>
         )}

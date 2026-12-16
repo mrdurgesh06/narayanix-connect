@@ -28,6 +28,10 @@ public static class PermissionCatalog
     public const string CertificatesCreate = "certificates.create";
     public const string CertificatesEdit = "certificates.edit";
     public const string CertificatesDelete = "certificates.delete";
+    public const string CertificatesLogos = "certificates.logos";
+    public const string CertificatesProjects = "certificates.projects";
+    public const string CertificatesSignatories = "certificates.signatories";
+    public const string CertificatesSettings = "certificates.settings";
 
     public static readonly IReadOnlyList<PermissionInfo> Catalog = new List<PermissionInfo>
     {
@@ -41,6 +45,10 @@ public static class PermissionCatalog
         new(CertificatesCreate, "Issue certificates (single / Excel import)", "Certificates"),
         new(CertificatesEdit, "Edit, revoke and restore certificates", "Certificates"),
         new(CertificatesDelete, "Delete certificates", "Certificates"),
+        new(CertificatesLogos, "Manage company logos", "Certificates"),
+        new(CertificatesProjects, "Manage certificate projects", "Certificates"),
+        new(CertificatesSignatories, "Manage authorized signatories and signature images (restricted)", "Certificates"),
+        new(CertificatesSettings, "Edit certificate settings and import saved profiles", "Certificates"),
     };
 
     public static readonly IReadOnlyList<string> AllKeys = Catalog.Select(p => p.Key).ToList();
@@ -70,7 +78,9 @@ public static class PermissionCatalog
 
         if (set.Contains(ContactsDelete)) set.Add(ContactsView);
         if (set.Contains(ProposalsDelete)) set.Add(ProposalsView);
-        if (set.Contains(CertificatesCreate) || set.Contains(CertificatesEdit) || set.Contains(CertificatesDelete))
+        if (set.Contains(CertificatesCreate) || set.Contains(CertificatesEdit) || set.Contains(CertificatesDelete) ||
+            set.Contains(CertificatesLogos) || set.Contains(CertificatesProjects) ||
+            set.Contains(CertificatesSignatories) || set.Contains(CertificatesSettings))
         {
             set.Add(CertificatesView);
         }

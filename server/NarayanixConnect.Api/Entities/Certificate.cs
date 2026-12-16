@@ -33,6 +33,15 @@ public class Certificate : BaseEntity
     public string? CompanyLogo { get; set; }
     public string? Signature { get; set; }
     public string? ProjectLogoUrl { get; set; }               // optional
+    public string? CompanySeal { get; set; }                  // optional blob key (seals/...)
+    public string? RegistrationNumber { get; set; }           // optional student registration / roll number
+
+    // Provenance only (no foreign keys): which master rows were used. The blob keys above are the
+    // authoritative snapshot, so editing or archiving a master row never changes an issued certificate.
+    public int? CompanyLogoId { get; set; }
+    public int? ProjectId { get; set; }
+    public int? SignatoryId { get; set; }
+    public int? BatchId { get; set; }
 
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }

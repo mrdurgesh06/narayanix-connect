@@ -5,24 +5,31 @@ import "./certificate.css";
 import logoFull from "../assets/logo-full.png";
 import { useSettings } from "../context/SettingsContext";
 import {
+  DEFAULT_BRANDING,
   durationAdjective,
   durationOf,
   formatDate,
   verifyUrl,
+  type Branding,
   type PublicCertificate,
 } from "../api/certificates";
 
-/* ---- Fill these in once, they appear on every certificate ---- */
-const COMPANY_WEBSITE = "www.narayanixconnect.in"; // printed in the footer
-const SEAL_IMAGE = ""; // optional: URL / import of the company seal (PNG with transparent background)
-
-/* -------------------------------------------------------------- */
+/** Ready-to-use image URLs. Admin screens pass these (object URLs of the private Azure images); the public
+ *  verify page omits them and the images are read from the public certificate-image endpoint instead. */
+export type CertificateImages = {
+  company?: string | null;
+  project?: string | null;
+  signature?: string | null;
+  seal?: string | null;
+};
 
 // 297mm in CSS pixels (96 dpi).
 const PAGE_WIDTH_PX = (297 * 96) / 25.4;
 
 /** The certificate itself: a fixed A4-landscape page. */
-export function CertificatePage({ cert }: { cert: PublicCertificate }) {
+export function CertificatePage({
+  cert, images, branding = DEFAULT_BRANDING,
+}: { cert: PublicCertificate; images?: CertificateImages; branding?: Branding }) {
   const { settings } = useSettings();
 
   const isTraining = cert.programType === "Training";
@@ -36,11 +43,24 @@ export function CertificatePage({ cert }: { cert: PublicCertificate }) {
   const base = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
   const image = (kind: string) => base + "/api/certificates/" + encodeURIComponent(cert.certificateId) + "/image/" + kind;
   const active = cert.status === "Active";
-  const company = active && cert.companyLogo ? image("company") : logoFull;
-  const projectImage = active && cert.projectLogoUrl?.startsWith("project/") ? image("project")
-    : active ? cert.projectLogoUrl : null;
-  const signature = active && cert.signature ? image("signature") : "";
-  const watermark = projectImage || company;
+  let company: string;
+  let projectImage: string | null | undefined;
+  let signature: string;
+  let seal: string;
+  if (images) {
+    company = images.company || logoFull;
+    projectImage = images.project;
+    signature = images.signature ?? "";
+    seal = images.seal ?? "";
+  } else {
+    company = active && cert.companyLogo ? image("company") : logoFull;
+    projectImage = active && cert.projectLogoUrl?.startsWith("project/") ? image("project") : active ? cert.projectLogoUrl : null;
+    signature = active && cert.signature ? image("signature") : "";
+    seal = active && cert.companySeal ? image("seal") : "";
+  }
+  const watermark = branding.watermarkMode === "none" ? null : branding.watermarkMode === "company" ? company : projectImage || company;
+  const orgName = branding.organizationName || DEFAULT_BRANDING.organizationName;
+  const orgUpper = orgName.toUpperCase();
 
   const project = (
     <>
@@ -65,13 +85,13 @@ export function CertificatePage({ cert }: { cert: PublicCertificate }) {
         <path className="ln" d="M297 20 L240 50 L200 30 L150 60" fill="none" />
       </svg>
 
-      <img className="wm" src={watermark} onError={e => { e.currentTarget.hidden = true; }} alt="" />
+      {watermark ? <img className="wm" src={watermark} onError={e => { e.currentTarget.hidden = true; }} alt="" /> : null}
 
       <header>
-        <img className="logo-main" src={company} onError={e => { e.currentTarget.onerror = null; if (e.currentTarget.getAttribute("src") !== logoFull) e.currentTarget.src = logoFull; }} alt="NarayaniX Connect" />
+        <img className="logo-main" src={company} onError={e => { e.currentTarget.onerror = null; if (e.currentTarget.getAttribute("src") !== logoFull) e.currentTarget.src = logoFull; }} alt={orgName} />
 
         <div className="hc">
-          <div className="co">NARAYANIX CONNECT</div>
+          <div className="co">{orgUpper}</div>
           <h1>CERTIFICATE OF {programWord.toUpperCase()} COMPLETION</h1>
           <div className="sub">
             {durationAdj ? `${durationAdj.replace(/^./, (c) => c.toUpperCase())} ` : ""}
@@ -104,7 +124,7 @@ export function CertificatePage({ cert }: { cert: PublicCertificate }) {
           ) : (
             "technical internship"
           )}{" "}
-          with <b>NarayaniX Connect</b> from <b>{formatDate(cert.startDate)}</b> to{" "}
+          with <b>{orgName}</b> from <b>{formatDate(cert.startDate)}</b> to{" "}
           <b>{formatDate(cert.endDate)}</b>.
         </p>
 
@@ -159,23 +179,23 @@ export function CertificatePage({ cert }: { cert: PublicCertificate }) {
       <footer>
         <div className="qr">
           <div className="qrbox">
-            <QRCodeSVG value={verifyUrl(cert.certificateId)} level="M" marginSize={0} />
+            <QRCodeSVG value={verifyUrl(cert.certificateId, branding)} level="M" marginSize={0} />
           </div>
           <span>Scan to verify</span>
         </div>
 
-        <div className="seal">{SEAL_IMAGE ? <img src={SEAL_IMAGE} alt="Company seal" /> : null}</div>
+        <div className="seal">{seal ? <img src={seal} onError={e => { e.currentTarget.hidden = true; }} alt="Company seal" /> : null}</div>
 
         <div className="sig">
           <div className="sl">{signature ? <img src={signature} alt="Signature unavailable" /> : null}</div>
           <b>{cert.signerName}</b>
           <i>{cert.signerDesignation}</i>
-          <em>NarayaniX Connect</em>
+          <em>{orgName}</em>
         </div>
       </footer>
 
       <div className="foot">
-        {COMPANY_WEBSITE} &nbsp;|&nbsp; {settings.email}
+        {branding.websiteText} &nbsp;|&nbsp; {settings.email}
       </div>
 
       {cert.status === "Revoked" ? <div className="revoked">REVOKED</div> : null}
@@ -187,7 +207,9 @@ export function CertificatePage({ cert }: { cert: PublicCertificate }) {
  * Shows the certificate scaled to the width of its container (works on phones too).
  * `window.print()` prints only this element, unscaled, on one A4 landscape page (see certificate.css).
  */
-export default function CertificateView({ cert }: { cert: PublicCertificate }) {
+export default function CertificateView({
+  cert, images, branding,
+}: { cert: PublicCertificate; images?: CertificateImages; branding?: Branding }) {
   const holder = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
@@ -210,7 +232,7 @@ export default function CertificateView({ cert }: { cert: PublicCertificate }) {
           className="nxc-print-root"
           style={{ width: "297mm", height: "210mm", transform: `scale(${scale})`, transformOrigin: "top left" }}
         >
-          <CertificatePage cert={cert} />
+          <CertificatePage cert={cert} images={images} branding={branding} />
         </div>
       </div>
     </div>

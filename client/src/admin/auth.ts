@@ -43,6 +43,10 @@ export const PERMISSIONS = {
   certificatesCreate: "certificates.create",
   certificatesEdit: "certificates.edit",
   certificatesDelete: "certificates.delete",
+  certificatesLogos: "certificates.logos",
+  certificatesProjects: "certificates.projects",
+  certificatesSignatories: "certificates.signatories",
+  certificatesSettings: "certificates.settings",
 } as const;
 
 /** The server's error message if there is one, otherwise the fallback. */

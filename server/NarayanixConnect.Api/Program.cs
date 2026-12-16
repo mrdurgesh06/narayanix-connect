@@ -14,6 +14,9 @@ using NarayanixConnect.Api.Services;
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 builder.Services.AddSingleton<CertificateAssets>();
+builder.Services.AddScoped<AuditService>();
+builder.Services.AddScoped<BrandingResolver>();
+builder.Services.AddScoped<BulkCertificateService>();
 
 // ------------------------------------------------------------------
 // Required configuration (secrets come from user-secrets / env vars,
@@ -185,13 +188,22 @@ builder.Services.AddRateLimiter(options =>
             cancellationToken);
     };
 
+    // The certificate admin pages load many thumbnails (each is an authenticated API call), so those routes get their own,
+    // larger bucket. Every one of them still requires a valid admin token and a permission; anonymous calls just get 401.
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-        RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 100,
-            Window = TimeSpan.FromMinutes(15),
-            QueueLimit = 0
-        }));
+        context.Request.Path.StartsWithSegments("/api/admin/certificates")
+            ? RateLimitPartition.GetFixedWindowLimiter("certadmin:" + ClientKey(context), _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3000,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0
+            })
+            : RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 100,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0
+            }));
 
     // Public certificate verification: enough for a recruiter to check a few IDs, too little to guess IDs.
     options.AddPolicy("certificateImages", context =>
@@ -317,7 +329,14 @@ app.MapControllers();
 
 // Health check (the old Node app answered on "/"; the SEO phase will serve the React app there).
 app.MapGet("/", () => Results.Json(new { success = true, message = "🚀 NarayaniX Connect API Running Successfully" }));
-app.MapGet("/api/health", () => Results.Json(new { success = true, status = "ok" }));
+// "version" lets you confirm which backend build is live (Render sets RENDER_GIT_COMMIT automatically).
+var buildVersion = (Environment.GetEnvironmentVariable("RENDER_GIT_COMMIT") ?? Environment.GetEnvironmentVariable("BUILD_SHA") ?? "dev");
+if (buildVersion.Length > 12) buildVersion = buildVersion[..12];
+app.MapGet("/api/health", () => Results.Json(new
+{
+    success = true, status = "ok", version = buildVersion,
+    features = new[] { "certificate-management", "bulk-batches", "certificate-settings" }
+}));
 
 // Unknown /api/* routes → JSON 404 (same message as the Node API).
 app.MapFallback("/api/{**path}", async context =>

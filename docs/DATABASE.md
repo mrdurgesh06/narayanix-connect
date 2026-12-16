@@ -175,6 +175,31 @@ EF Core migrations history (see §2 rule 5).
 
 Super Admins have no rows here: they implicitly have every permission.
 
+### 4.8 Certificate management tables (migration `20261213133000_CertificateManagement`)
+Created by the migration or, equivalently, by the idempotent script `docs/CertificateManagement.sql` (run it in SSMS;
+it checks what exists, never drops or recreates anything and registers the migration in `nrx_con_migrations_history`).
+Names are **singular**, like every other table in this project (§3). All have `Id INT IDENTITY` PK and UTC
+`CreatedAt` / `UpdatedAt`. Images are never stored in SQL: only the Azure Blob key.
+
+| Table | Purpose | Notable columns / rules |
+|---|---|---|
+| `nrx_con_company_logo` | Saved company logos | `Name`, `ImageKey` (`company/...`), `IsDefault`, `IsActive`, `IsArchived`. Only one default (filtered unique index). |
+| `nrx_con_project` | Project master (SCORAM, Dialoo ...) | `Code` (unique), `Name`, `Description`, `LogoKey` (`project/...`), `TechStack`, `DefaultDomain`, `IsActive`, `IsArchived` |
+| `nrx_con_signatory` | Authorised signers | `FullName`, `Designation`, `SignatureKey` (`signature/...`), `SealKey` (`seals/...`, optional), `IsDefault` (one only), `IsActive`, `IsArchived` |
+| `nrx_con_certificate_batch` | One bulk run | `BatchCode`, `RequestKey` (unique: makes a retried request idempotent), counts, `Status`, `ReportJson` (row by row outcome) |
+| `nrx_con_certificate_setting` | Singleton settings (`Id = 1`, check constraint) | `OrganizationName`, `WebsiteText`, `VerifyBaseUrl`, `WatermarkMode`, `DefaultProgramType`, `MaxImageMb` |
+| `nrx_con_certificate_audit` | Audit trail | `Action`, `Summary`, `DetailsJson`, certificate id/code, `AdminId`, `AdminName` |
+
+### 4.9 `nrx_con_certificate` (existing table, extended)
+`CompanyLogo` and `Signature` (`NVARCHAR(240) NULL`, migration `20261213112932_CertificateAssetsStorage`) were added
+earlier and are **not** touched. The new migration adds only nullable columns: `CompanySeal`, `RegistrationNumber`,
+`CompanyLogoId`, `ProjectId`, `SignatoryId`, `BatchId` (six columns in total, all nullable).
+A certificate stores the **blob keys it was issued with** (a snapshot). Archiving or replacing a master record never
+changes an issued certificate; the ids are only for reporting.
+
+**Blob layout** (container `narayanix-connect`, private): `company/ project/ signature/ seals/ certificates/ setup/`.
+Replacing an image uploads a new, versioned file name (`name-v20261213101500-1a2b3c4d.png`); old files stay.
+
 ---
 
 ## 5. API contract (same routes and JSON shapes as the old Node API, under the `/api` prefix)

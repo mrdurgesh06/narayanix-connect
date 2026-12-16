@@ -65,6 +65,8 @@ Render Dashboard → **New → Web Service** → connect the GitHub repository, 
 | `Jwt__Secret` | a **new** random string, at least 32 characters (**secret**) |
 | `Cors__AllowedOrigins__0` | your frontend URL, e.g. `https://narayanix-connect-frontend.onrender.com` (no trailing slash) |
 | `Cors__AllowedOrigins__1` | optional: a second origin such as your custom domain |
+| `AzureBlob__ConnectionString` | Azure Storage connection string, ideally a container-scoped SAS with read, list, create, write (**secret**) |
+| `AzureBlob__Container` | `narayanix-connect` (a **private** container) |
 | `Email__User`, `Email__Password`, `Email__NotifyTo` | optional: Gmail notifications (**secret**) |
 
 Do **not** set `Seed__AdminEmail` / `Seed__AdminPassword`: the admin already exists in the database. (They are only
@@ -82,6 +84,20 @@ Open these in a browser (replace the host):
 
 ## 6. Point the frontend to the new API
 
+> **The React app is in `client/` (singular).** Older notes said `clients/dist`; that folder does not exist.
+> Static Site settings that must match exactly (or use `render.yaml` in the repository root):
+>
+> | Field | Value |
+> |---|---|
+> | Root Directory | `client` |
+> | Build Command | `npm ci && npm run build` |
+> | Publish Directory | `dist` |
+> | Environment | `VITE_API_URL` = `https://narayanix-connect-1.onrender.com` (no `/api`, no trailing slash) |
+> | Redirects/Rewrites | `/*` → `/index.html` as **Rewrite** (for `/verify/<id>` and `/admin/...`) |
+>
+> A Static Site whose Root Directory is empty or wrong, or whose Publish Directory points at another folder, keeps
+> serving whatever was built there last: pushed commits are then "deployed" but never visible.
+
 1. Static Site → **Environment** → set `VITE_API_URL` to the API's URL, e.g. `https://<api-service>.onrender.com`
    (**no** trailing slash and **no** `/api`; the client adds `/api` itself).
 2. **Manual Deploy → Deploy latest commit** (Vite bakes the value in at build time).
@@ -89,6 +105,18 @@ Open these in a browser (replace the host):
 
 Order matters: the new frontend code calls `/api/...`, which only the new API understands. Deploy and test the API
 first, then switch the frontend, then delete the old Node.js service.
+
+## 6b. Prove which build is live (do this instead of guessing about browser cache)
+
+```bash
+node scripts/verify-deploy.mjs https://narayanixconnect.in https://narayanix-connect-1.onrender.com
+```
+
+It checks `/version.json` (commit the bundle was built from), that the JavaScript contains the new certificate
+menu and pages and no longer contains the old "Manage setup" panel, that deep links such as
+`/admin/certificates/generate` fall back to the app, and that `/api/health`, the protected management API and the
+public verification API answer as expected. The same build id is shown at the bottom of the admin sidebar.
+`/api/health` also returns the backend commit (`version`).
 
 ## 7. Updating later
 

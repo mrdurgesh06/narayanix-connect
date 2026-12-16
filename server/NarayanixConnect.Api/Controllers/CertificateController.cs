@@ -49,7 +49,10 @@ public class CertificateController : ControllerBase
             }
 
             // A revoked certificate is still returned (status = Revoked) so the verify page can say so.
-            return Ok(new { success = true, data = cert.ToPublicDto() });
+            // "branding" (organisation name, website text, verify base URL, watermark mode) comes from the
+            // certificate settings so the public page matches the admin preview and the PDF.
+            var branding = (await CertificateSettingsStore.GetAsync(_db, HttpContext.RequestAborted)).ToBranding();
+            return Ok(new { success = true, data = cert.ToPublicDto(), branding });
         }
         catch (Exception ex)
         {
@@ -70,7 +73,7 @@ public class CertificateController : ControllerBase
         var key = kind switch
         {
             "company" => cert?.CompanyLogo, "project" => cert?.ProjectLogoUrl,
-            "signature" => cert?.Signature, _ => null
+            "signature" => cert?.Signature, "seal" => cert?.CompanySeal, _ => null
         };
         if (!CertificateAssets.Valid(key, kind)) return NotFound();
         try

@@ -2,8 +2,25 @@
 
 export type ProgramType = "Internship" | "Training";
 export type CertificateStatus = "Active" | "Revoked";
+export type WatermarkMode = "project" | "company" | "none";
+export type ImageKind = "company" | "project" | "signature" | "seal";
 
-/** What the public verify API returns (no private data such as the e-mail). */
+/** Organisation text + QR / watermark settings (admin: Certificate Settings; public: returned with the verify result). */
+export interface Branding {
+  organizationName: string;
+  websiteText: string;
+  verifyBaseUrl: string;
+  watermarkMode: WatermarkMode;
+}
+
+export const DEFAULT_BRANDING: Branding = {
+  organizationName: "NarayaniX Connect",
+  websiteText: "www.narayanixconnect.in",
+  verifyBaseUrl: "https://narayanixconnect.in/verify",
+  watermarkMode: "project",
+};
+
+/** What the public verify API returns (no private data such as the e-mail). Image fields are only markers there. */
 export interface PublicCertificate {
   certificateId: string;
   programType: ProgramType;
@@ -23,9 +40,10 @@ export interface PublicCertificate {
   signerName: string;
   signerDesignation: string;
   status: CertificateStatus;
+  companySeal: string | null;
 }
 
-/** What the admin API returns. */
+/** What the admin API returns. Here the image fields are the real Azure blob keys (a snapshot taken at issue time). */
 export interface AdminCertificate extends PublicCertificate {
   id: string;
   studentEmail: string | null;
@@ -33,48 +51,206 @@ export interface AdminCertificate extends PublicCertificate {
   revokedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  registrationNumber: string | null;
+  companyLogoId: number | null;
+  projectId: number | null;
+  signatoryId: number | null;
+  batchId: number | null;
 }
 
-/** One certificate as typed in the admin form / read from one Excel row. */
-export interface CertificateInput {
-  programType: string;
+/* ---------------- master data ---------------- */
+
+export interface Paged<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface LogoItem {
+  id: number;
+  name: string;
+  imageKey: string;
+  isDefault: boolean;
+  isActive: boolean;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectItem {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  logoKey: string | null;
+  techStack: string | null;
+  defaultDomain: string | null;
+  isActive: boolean;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SignatoryItem {
+  id: number;
+  fullName: string;
+  designation: string;
+  signatureKey: string;
+  sealKey: string | null;
+  isDefault: boolean;
+  isActive: boolean;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CertSettings {
+  organizationName: string;
+  websiteText: string;
+  verifyBaseUrl: string;
+  watermarkMode: WatermarkMode;
+  defaultProgramType: ProgramType;
+  maxImageMb: number;
+}
+
+/** GET /admin/certificates/options: active, non-archived masters for the dropdowns. */
+export interface CertOptions {
+  logos: { id: number; name: string; imageKey: string; isDefault: boolean }[];
+  projects: {
+    id: number; code: string; name: string; description: string | null;
+    logoKey: string | null; techStack: string | null; defaultDomain: string | null;
+  }[];
+  signatories: {
+    id: number; fullName: string; designation: string; isDefault: boolean;
+    signatureKey: string | null; sealKey: string | null;
+  }[];
+  seals: { key: string; label: string }[];
+  settings: CertSettings;
+}
+
+export const brandingOf = (s: CertSettings | Branding | null | undefined): Branding =>
+  s
+    ? {
+        organizationName: s.organizationName,
+        websiteText: s.websiteText,
+        verifyBaseUrl: s.verifyBaseUrl,
+        watermarkMode: s.watermarkMode,
+      }
+    : DEFAULT_BRANDING;
+
+/* ---------------- forms ---------------- */
+
+/** The single-certificate form (what the server's CertificateInput expects). Dates are yyyy-mm-dd. */
+export interface CertificateForm {
   studentName: string;
   studentEmail: string;
   college: string;
+  registrationNumber: string;
+  programType: ProgramType;
   domain: string;
   techStack: string;
-  projectName: string;
-  projectDescription: string;
-  companyLogo: string;
-  signature: string;
-  projectLogoUrl: string;
-  startDate: string; // yyyy-mm-dd
-  endDate: string; // yyyy-mm-dd
-  issueDate: string; // yyyy-mm-dd or "" = today
+  startDate: string;
+  endDate: string;
+  issueDate: string;
   duration: string;
-  signerName: string;
-  signerDesignation: string;
+  companyLogoId: number | null;
+  projectId: number | null;
+  signatoryId: number | null;
+  /** "" = the signatory's own seal, "none" = no seal, otherwise a registered seal key. */
+  sealKey: string;
 }
 
-export const emptyCertificateInput = (): CertificateInput => ({
-  programType: "Internship",
+export const emptyCertificateForm = (programType: ProgramType = "Internship"): CertificateForm => ({
   studentName: "",
   studentEmail: "",
   college: "",
+  registrationNumber: "",
+  programType,
   domain: "",
   techStack: "",
-  projectName: "",
-  projectDescription: "",
-  companyLogo: "",
-  signature: "",
-  projectLogoUrl: "",
   startDate: "",
   endDate: "",
   issueDate: "",
   duration: "",
-  signerName: "",
-  signerDesignation: "",
+  companyLogoId: null,
+  projectId: null,
+  signatoryId: null,
+  sealKey: "",
 });
+
+/** One spreadsheet row, as sent to /bulk/validate and /bulk. */
+export interface BulkRow {
+  rowNumber: number;
+  studentName: string;
+  studentEmail: string;
+  college: string;
+  registrationNumber: string;
+  programType: string;
+  project: string;
+  domain: string;
+  techStack: string;
+  startDate: string;
+  endDate: string;
+  issueDate: string;
+  duration: string;
+}
+
+export interface RowCheck {
+  row: number;
+  status: "Valid" | "Invalid" | "Duplicate";
+  studentName: string | null;
+  projectId: number | null;
+  projectName: string | null;
+  errors: string[];
+  duplicates: string[];
+}
+
+export interface BatchItem {
+  id: number;
+  batchCode: string;
+  fileName: string | null;
+  programType: string;
+  status: string;
+  totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  skippedRows: number;
+  createdCount: number;
+  companyLogoId: number | null;
+  projectId: number | null;
+  signatoryId: number | null;
+  sealKey: string | null;
+  createdAt: string;
+  completedAt: string | null;
+  createdBy: string | null;
+}
+
+export interface BatchReportRow {
+  row: number;
+  status: string;
+  studentName: string | null;
+  certificateId: string | null;
+  message: string | null;
+}
+
+export interface BatchDetail {
+  replayed: boolean;
+  batch: BatchItem;
+  certificates: AdminCertificate[];
+  report: BatchReportRow[];
+}
+
+export interface AuditEntry {
+  id: number;
+  certificateRowId: number | null;
+  certificateCode: string | null;
+  action: string;
+  summary: string;
+  detailsJson: string | null;
+  adminName: string | null;
+  createdAt: string;
+}
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -148,34 +324,31 @@ export function durationAdjective(duration: string): string {
   return duration.trim().toLowerCase().replace(/\s+/g, "-").replace(/s$/, "");
 }
 
-export function verifyUrl(certificateId: string): string {
-  return `${window.location.origin}/verify/${encodeURIComponent(certificateId)}`;
+/** The QR code / verification link: {verifyBaseUrl}/{certificateId}. */
+export function verifyUrl(certificateId: string, branding: Pick<Branding, "verifyBaseUrl"> = DEFAULT_BRANDING): string {
+  return `${branding.verifyBaseUrl.replace(/\/+$/, "")}/${encodeURIComponent(certificateId)}`;
 }
 
-/** Same rules as the server (AdminCertificatesController.Build). Returns an error text or null. */
-export function validateCertificateInput(c: CertificateInput): string | null {
-  const type = c.programType.trim().toLowerCase();
-  if (type !== "internship" && type !== "training") return "Program type must be Internship or Training.";
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  if (!c.studentName.trim()) return "Student name is required.";
-  if (!c.college.trim()) return "College / institute is required.";
-  if (!c.domain.trim()) return "Domain is required.";
-  if (!c.techStack.trim()) return "Tech stack is required.";
-  if (!c.projectName.trim()) return "Project name is required.";
-  if (!c.signerName.trim() || !c.signerDesignation.trim()) return "Signer name and designation are required.";
-
-  if (c.studentEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.studentEmail.trim())) {
-    return "Student email is not valid.";
-  }
-
-  if (!isIsoDate(c.startDate)) return "Start date is missing or not a valid date.";
-  if (!isIsoDate(c.endDate)) return "End date is missing or not a valid date.";
-  if (c.endDate < c.startDate) return "End date is before the start date.";
-  if (c.issueDate && !isIsoDate(c.issueDate)) return "Issue date is not a valid date.";
-
-  if (c.projectLogoUrl.trim() && !c.projectLogoUrl.startsWith("project/") && !/^https?:\/\//i.test(c.projectLogoUrl.trim())) {
-    return "Project logo must be an http(s) link.";
-  }
-
+/** Same rules as the server (CertificateFactory.Build). Returns an error text or null. */
+export function validateCertificateForm(f: CertificateForm): string | null {
+  if (!f.studentName.trim()) return "Student name is required.";
+  if (!f.college.trim()) return "College / institute is required.";
+  if (f.studentEmail.trim() && !EMAIL.test(f.studentEmail.trim())) return "Please enter a valid student email (or leave it empty).";
+  if (!f.projectId) return "Please select a project.";
+  if (!f.domain.trim()) return "Domain is required.";
+  if (!f.techStack.trim()) return "Technology stack is required.";
+  if (!isIsoDate(f.startDate)) return "Start date is missing or not a valid date.";
+  if (!isIsoDate(f.endDate)) return "End date is missing or not a valid date.";
+  if (f.endDate < f.startDate) return "End date cannot be before the start date.";
+  if (f.issueDate && !isIsoDate(f.issueDate)) return "Issue date is not a valid date.";
+  if (!f.signatoryId) return "Please select an authorized signatory.";
   return null;
+}
+
+/** Today in India as yyyy-mm-dd (the server stamps certificates with the same date when the issue date is empty). */
+export function todayIso(): string {
+  const t = new Date(Date.now() + 5.5 * 3600_000);
+  return t.toISOString().slice(0, 10);
 }

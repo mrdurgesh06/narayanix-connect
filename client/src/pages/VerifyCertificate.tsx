@@ -5,12 +5,12 @@ import axios from "axios";
 
 import api from "../api/api";
 import CertificateView from "../components/CertificateView";
-import { formatDate, durationOf, type PublicCertificate } from "../api/certificates";
+import { formatDate, durationOf, DEFAULT_BRANDING, type Branding, type PublicCertificate } from "../api/certificates";
 
 type State =
   | { kind: "idle" }
   | { kind: "loading" }
-  | { kind: "found"; cert: PublicCertificate }
+  | { kind: "found"; cert: PublicCertificate; branding: Branding }
   | { kind: "missing" }
   | { kind: "error"; message: string };
 
@@ -34,7 +34,7 @@ function VerifyCertificate() {
     api
       .get(`/certificates/verify/${encodeURIComponent(id)}`)
       .then((res) => {
-        if (!cancelled) setState({ kind: "found", cert: res.data.data as PublicCertificate });
+        if (!cancelled) setState({ kind: "found", cert: res.data.data as PublicCertificate, branding: { ...DEFAULT_BRANDING, ...(res.data.branding ?? {}) } });
       })
       .catch((error) => {
         if (cancelled) return;
@@ -110,14 +110,14 @@ function VerifyCertificate() {
             </div>
           )}
 
-          {state.kind === "found" && <Result cert={state.cert} />}
+          {state.kind === "found" && <Result cert={state.cert} branding={state.branding} />}
         </div>
       </div>
     </section>
   );
 }
 
-function Result({ cert }: { cert: PublicCertificate }) {
+function Result({ cert, branding }: { cert: PublicCertificate; branding: Branding }) {
   const revoked = cert.status === "Revoked";
 
   return (
@@ -158,13 +158,15 @@ function Result({ cert }: { cert: PublicCertificate }) {
       </div>
 
       <div className="mx-auto max-w-5xl overflow-hidden rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:p-3">
-        <CertificateView cert={cert} />
+        <CertificateView cert={cert} branding={branding} />
       </div>
 
       {!revoked && (
         <div className="text-center">
           <button
             onClick={async () => {
+              // Wait for fonts and every certificate image before the print dialog opens.
+              if (document.fonts?.ready) await document.fonts.ready;
               const images = Array.from(document.querySelectorAll<HTMLImageElement>(".nxc-cert img"));
               await Promise.allSettled(images.map(img => img.decode()));
               if (images.some(img => !img.naturalWidth) &&

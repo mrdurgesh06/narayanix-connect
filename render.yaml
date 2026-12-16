@@ -1,0 +1,54 @@
+# Render Blueprint for NARAYANIX Connect.
+#
+# The React app lives in ./client (NOT "clients") - its Root Directory, build command and publish directory
+# below are the single source of truth. A Static Site that points at the repository root, at a folder named
+# "clients", or at an old publish directory keeps serving an OLD bundle even though new commits are pushed.
+#
+# Secrets (sync: false) are never stored in this file: set them in the Render dashboard.
+services:
+  - type: web
+    name: narayanix-connect-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__Default
+        sync: false
+      - key: Jwt__Secret
+        sync: false
+      - key: AzureBlob__ConnectionString
+        sync: false
+      - key: AzureBlob__Container
+        value: narayanix-connect
+      - key: Cors__AllowedOrigins__0
+        value: https://narayanixconnect.in
+      - key: Cors__AllowedOrigins__1
+        value: https://www.narayanixconnect.in
+
+  - type: web
+    name: narayanix-connect-web
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://narayanix-connect-1.onrender.com
+    routes:
+      # Serve real files (/assets/*, /version.json, /robots.txt, /about/index.html ...) first; Render does this
+      # before applying rewrites. Anything else (/verify/ID, /admin/certificates/generate ...) is the SPA.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      - path: /version.json
+        name: Cache-Control
+        value: no-store
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

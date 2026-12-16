@@ -1,10 +1,24 @@
-# NarayaniX Connect deployment
+# NarayaniX Connect: deployment checklist (certificate management update)
 
-1. Back up the current SQL Server database. For an installation already using AddCertificates, execute docs/CertificateAssets.sql in SSMS against the same database before deploying. It adds two nullable columns and records the EF migration. Alternatively run dotnet ef database update from server/NarayanixConnect.Api with your normal connection settings. For a fresh database use EF. Keep the original database, JWT, CORS and mail settings.
-2. Create a private Azure Blob container named narayanix-connect. Copy server/.env.example values into the backend host environment and fill AzureBlob__ConnectionString using the Azure Storage connection string. Prefer a dedicated container-scoped SAS connection string with read, list, create and write permissions. Renew before expiry. Do not commit credentials or put them in VITE variables. Restart the API. The backend does not load .env automatically.
-3. Deploy the API using the existing root Dockerfile. In clients, set VITE_API_URL to the API origin without /api. Optionally set GOOGLE_SITE_VERIFICATION in the frontend build environment to the HTML verification token only. Run npm ci then npm run build and deploy clients/dist. Serve existing files and directory indexes before the SPA rewrite. For example serve /about from /about/index.html internally. Keep fallback to /index.html for /verify/ID and admin routes. Serve robots.txt and sitemap.xml directly.
-4. Deploy API and frontend together. The previous frontend sends /project-logo and does not understand private keys. The alias accepts uploads, but users still need the new frontend. Clear stale browser/CDN cache. If /admin/certificates returns invalid column CompanyLogo or Signature, verify the script returned both columns in the database used by Render.
-5. Open Admin → Certificates → Manage setup. For each tab choose Add to Azure or select an existing file. Save a named company logo, project name with description, and signer name with designation and transparent signature. Use PNG/JPG/WebP up to 3 MB. For existing Azure images use company/, project/, signature/ and simple filenames such as SCORAM.png. Profiles are shared between admins via setup/profiles.json in the private container. Give only trusted certificate creators/editors these permissions. Do not delete or overwrite stored images. Upload a new file to replace one. Edit and archive affect new selections. A signature is a visible image, not a cryptographic signature.
-6. In New certificate choose company, project and signer. Typing a different signer name or designation clears the signature. Editing the project name clears its logo. Check previews. For older certificates with missing images use Edit and select profiles, then open the original QR link and print. Archived profiles remain on issued certificates.
-7. Bulk import accepts up to 500 rows. Choose a company and a signer for each batch. Default project applies to empty project cells. Saved project names in Excel match case-insensitively and override the batch project. Unknown names are flagged when the project catalog is in use. Split different signers into separate batches. Check row errors and verify a sample from each project. This creates records, not a ZIP of PDFs.
-8. Keep your existing DNS verification. GOOGLE_SITE_VERIFICATION can be omitted. Submit sitemap.xml after deploying and check the home page in Search Console.
+Nothing here is automatic. Run each step yourself, in this order.
+
+1. **Back up** the Azure SQL database.
+2. **Database.** Run `docs/CertificateManagement.sql` in SSMS against the production database (it is idempotent,
+   transactional, never drops or recreates anything, and prints verification result sets). The columns
+   `CompanyLogo`, `Signature` and the migration `20261213112932_CertificateAssetsStorage` already exist and are
+   left alone. Alternative: `dotnet ef database update` from `server/NarayanixConnect.Api`, but only one of the two
+   methods, not both.
+3. **Azure Blob.** Private container `narayanix-connect`. Set `AzureBlob__ConnectionString` and
+   `AzureBlob__Container` in the **API** environment (Render > API service > Environment). Never in a `VITE_` variable.
+4. **API.** Deploy the root `Dockerfile` (Render Web Service, Docker). CORS must list the site origin
+   (`Cors__AllowedOrigins__0=https://narayanixconnect.in`).
+5. **Website.** The React app is in **`client/`** (not `clients/`). Render Static Site: Root Directory `client`,
+   Build `npm ci && npm run build`, Publish `dist`, `VITE_API_URL=https://narayanix-connect-1.onrender.com`,
+   rewrite `/*` to `/index.html`. `render.yaml` in this folder contains the same settings.
+6. **Check.** `node scripts/verify-deploy.mjs https://narayanixconnect.in https://narayanix-connect-1.onrender.com`
+7. **First use.** Admin > Certificates > Certificate Settings > "Import earlier saved profiles" (preview, then import;
+   `setup/profiles.json` itself is never changed). Then add or check Company Logos, Projects and Authorized
+   Signatories. Old certificates with missing images: All Certificates > "Missing images" > Repair images (ids, QR codes
+   and links do not change).
+
+See `docs/DEPLOY_RENDER.md` and `docs/DATABASE.md` for details.

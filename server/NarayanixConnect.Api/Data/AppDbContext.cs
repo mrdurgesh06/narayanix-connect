@@ -21,6 +21,12 @@ public class AppDbContext : DbContext
     public DbSet<Certificate> Certificates => Set<Certificate>();
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<WebsiteContent> WebsiteContents => Set<WebsiteContent>();
+    public DbSet<CompanyLogo> CompanyLogos => Set<CompanyLogo>();
+    public DbSet<Project> Projects => Set<Project>();
+    public DbSet<Signatory> Signatories => Set<Signatory>();
+    public DbSet<CertificateBatch> CertificateBatches => Set<CertificateBatch>();
+    public DbSet<CertificateSetting> CertificateSettings => Set<CertificateSetting>();
+    public DbSet<CertificateAuditLog> CertificateAudits => Set<CertificateAuditLog>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -111,6 +117,8 @@ public class AppDbContext : DbContext
             e.Property(x => x.CompanyLogo).HasMaxLength(240);
             e.Property(x => x.Signature).HasMaxLength(240);
             e.Property(x => x.ProjectLogoUrl).HasMaxLength(500);
+            e.Property(x => x.CompanySeal).HasMaxLength(240);
+            e.Property(x => x.RegistrationNumber).HasMaxLength(60);
             e.Property(x => x.StartDate).HasColumnType("date");
             e.Property(x => x.EndDate).HasColumnType("date");
             e.Property(x => x.IssueDate).HasColumnType("date");
@@ -121,6 +129,85 @@ public class AppDbContext : DbContext
             e.Property(x => x.RevokedReason).HasMaxLength(300);
             e.HasIndex(x => x.CertificateId).IsUnique().HasDatabaseName("UQ_nrx_con_certificate_CertificateId");
             e.HasIndex(x => x.CreatedAt).HasDatabaseName("IX_nrx_con_certificate_CreatedAt");
+            e.HasIndex(x => x.BatchId).HasDatabaseName("IX_nrx_con_certificate_BatchId");
+        });
+
+        modelBuilder.Entity<CompanyLogo>(e =>
+        {
+            e.ToTable("nrx_con_company_logo");
+            e.HasKey(x => x.Id).HasName("PK_nrx_con_company_logo");
+            e.Property(x => x.Name).HasMaxLength(150).IsRequired();
+            e.Property(x => x.ImageKey).HasMaxLength(240).IsRequired();
+            // At most one default logo, enforced by the database itself.
+            e.HasIndex(x => x.IsDefault).IsUnique().HasFilter("[IsDefault] = 1").HasDatabaseName("UQ_nrx_con_company_logo_Default");
+            e.HasIndex(x => x.Name).HasDatabaseName("IX_nrx_con_company_logo_Name");
+        });
+
+        modelBuilder.Entity<Project>(e =>
+        {
+            e.ToTable("nrx_con_project");
+            e.HasKey(x => x.Id).HasName("PK_nrx_con_project");
+            e.Property(x => x.Code).HasMaxLength(30).IsRequired();
+            e.Property(x => x.Name).HasMaxLength(150).IsRequired();
+            e.Property(x => x.Description).HasMaxLength(200);
+            e.Property(x => x.LogoKey).HasMaxLength(240);
+            e.Property(x => x.TechStack).HasMaxLength(300);
+            e.Property(x => x.DefaultDomain).HasMaxLength(150);
+            e.HasIndex(x => x.Code).IsUnique().HasDatabaseName("UQ_nrx_con_project_Code");
+            e.HasIndex(x => x.Name).HasDatabaseName("IX_nrx_con_project_Name");
+        });
+
+        modelBuilder.Entity<Signatory>(e =>
+        {
+            e.ToTable("nrx_con_signatory");
+            e.HasKey(x => x.Id).HasName("PK_nrx_con_signatory");
+            e.Property(x => x.FullName).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Designation).HasMaxLength(100).IsRequired();
+            e.Property(x => x.SignatureKey).HasMaxLength(240).IsRequired();
+            e.Property(x => x.SealKey).HasMaxLength(240);
+            e.HasIndex(x => x.IsDefault).IsUnique().HasFilter("[IsDefault] = 1").HasDatabaseName("UQ_nrx_con_signatory_Default");
+            e.HasIndex(x => x.FullName).HasDatabaseName("IX_nrx_con_signatory_FullName");
+        });
+
+        modelBuilder.Entity<CertificateBatch>(e =>
+        {
+            e.ToTable("nrx_con_certificate_batch");
+            e.HasKey(x => x.Id).HasName("PK_nrx_con_certificate_batch");
+            e.Property(x => x.BatchCode).HasMaxLength(40).IsRequired();
+            e.Property(x => x.RequestKey).HasMaxLength(64).IsRequired();
+            e.Property(x => x.FileName).HasMaxLength(200);
+            e.Property(x => x.ProgramType).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Status).HasMaxLength(30).IsRequired();
+            e.Property(x => x.SealKey).HasMaxLength(240);
+            e.Property(x => x.ReportJson).HasColumnType("nvarchar(max)");
+            e.HasIndex(x => x.BatchCode).IsUnique().HasDatabaseName("UQ_nrx_con_certificate_batch_BatchCode");
+            e.HasIndex(x => x.RequestKey).IsUnique().HasDatabaseName("UQ_nrx_con_certificate_batch_RequestKey");
+            e.HasIndex(x => x.CreatedAt).HasDatabaseName("IX_nrx_con_certificate_batch_CreatedAt");
+        });
+
+        modelBuilder.Entity<CertificateSetting>(e =>
+        {
+            e.ToTable("nrx_con_certificate_setting", t => t.HasCheckConstraint("CK_nrx_con_certificate_setting_Singleton", "[Id] = 1"));
+            e.HasKey(x => x.Id).HasName("PK_nrx_con_certificate_setting");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.OrganizationName).HasMaxLength(150).IsRequired();
+            e.Property(x => x.WebsiteText).HasMaxLength(150).IsRequired();
+            e.Property(x => x.VerifyBaseUrl).HasMaxLength(300).IsRequired();
+            e.Property(x => x.WatermarkMode).HasMaxLength(20).IsRequired();
+            e.Property(x => x.DefaultProgramType).HasMaxLength(20).IsRequired();
+        });
+
+        modelBuilder.Entity<CertificateAuditLog>(e =>
+        {
+            e.ToTable("nrx_con_certificate_audit");
+            e.HasKey(x => x.Id).HasName("PK_nrx_con_certificate_audit");
+            e.Property(x => x.CertificateCode).HasMaxLength(40);
+            e.Property(x => x.Action).HasMaxLength(60).IsRequired();
+            e.Property(x => x.Summary).HasMaxLength(300).IsRequired();
+            e.Property(x => x.DetailsJson).HasColumnType("nvarchar(max)");
+            e.Property(x => x.AdminName).HasMaxLength(100);
+            e.HasIndex(x => x.CertificateRowId).HasDatabaseName("IX_nrx_con_certificate_audit_CertificateRowId");
+            e.HasIndex(x => x.CreatedAt).HasDatabaseName("IX_nrx_con_certificate_audit_CreatedAt");
         });
 
         modelBuilder.Entity<Setting>(e =>
