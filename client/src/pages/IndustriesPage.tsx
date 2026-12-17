@@ -288,6 +288,22 @@ function IndustriesPage() {
         </Container>
       </section>
 
+      <p className="bg-surface pb-16 text-center text-sm text-slate-500">
+        Every programme is built from our{" "}
+        <Link to="/services" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+          core services
+        </Link>
+        . Questions? Read the{" "}
+        <Link to="/faq" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+          FAQ
+        </Link>{" "}
+        or{" "}
+        <Link to="/contact" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+          contact us
+        </Link>
+        .
+      </p>
+
       {/* Why industries choose us */}
       <section className="bg-white py-24 lg:py-28">
         <Container>

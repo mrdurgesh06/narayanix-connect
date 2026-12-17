@@ -37,7 +37,7 @@ function Hero() {
       className="relative overflow-hidden bg-navy-950 pt-20 pb-32 lg:pt-24 lg:pb-48"
       style={{
         backgroundImage:
-          'linear-gradient(rgba(6,15,35,.88), rgba(6,15,35,.76)), url("./hero/hero-bg.png")',
+          'linear-gradient(rgba(6,15,35,.88), rgba(6,15,35,.76))',
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}

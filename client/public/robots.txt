@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
+# Admin area and individual certificate results are private. /verify (the landing page) stays crawlable.
 Disallow: /admin
 Disallow: /verify/
+Allow: /verify/$
 
 Sitemap: https://narayanixconnect.in/sitemap.xml

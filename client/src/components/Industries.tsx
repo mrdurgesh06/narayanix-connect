@@ -10,6 +10,8 @@ import {
   LayoutGrid,
 } from "lucide-react";
 
+import { Link } from "react-router-dom";
+
 import Container from "./ui/Container";
 
 const industries = [
@@ -60,6 +62,18 @@ function Industries() {
             </motion.div>
           ))}
         </div>
+
+        <p className="mt-10 text-sm text-slate-500">
+          See how we support each sector on our{" "}
+          <Link to="/industries" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+            industries page
+          </Link>
+          , or read our{" "}
+          <Link to="/faq" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+            frequently asked questions
+          </Link>
+          .
+        </p>
       </Container>
     </section>
   );

@@ -14,30 +14,35 @@ import Container from "./ui/Container";
 const solutions = [
   {
     icon: Headphones,
+    id: "customer-experience",
     title: "Customer Experience",
     description:
       "Deliver delightful support across voice, email, chat and social channels — every conversation on-brand and on-time.",
   },
   {
     icon: Users2,
+    id: "sales-lead-management",
     title: "Sales & Lead Management",
     description:
       "Generate qualified pipeline, nurture prospects and convert more of them with structured, data-led outreach.",
   },
   {
     icon: TrendingUp,
+    id: "business-operations",
     title: "Business Operations",
     description:
       "Streamline back-office processes, cut operating costs and lift efficiency across every workflow that touches the customer.",
   },
   {
     icon: MonitorSmartphone,
+    id: "digital-engagement",
     title: "Digital Engagement",
     description:
       "Reach your audience on the channels they actually use, with messaging tuned to context and intent.",
   },
   {
     icon: BrainCircuit,
+    id: "ai-analytics",
     title: "AI & Analytics",
     description:
       "Turn every interaction into insight — sentiment, quality and performance signals that make the next decision easier.",
@@ -85,7 +90,8 @@ function Services() {
               </p>
 
               <Link
-                to="/services"
+                to={`/services#${item.id}`}
+                aria-label={`Learn more about ${item.title}`}
                 className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-navy-700 transition-colors group-hover:text-gold-600"
               >
                 Learn More

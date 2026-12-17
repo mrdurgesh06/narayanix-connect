@@ -22,7 +22,7 @@ const contactChannels = [
   {
     icon: MapPin,
     title: "Office Address",
-    lines: ["NARAYANIX Connect", "India"],
+    lines: ["Narayanix Connect", "India"],
   },
   {
     icon: Mail,

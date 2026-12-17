@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 
 import {
   Building2,
@@ -123,6 +124,22 @@ function About() {
                 reliable, scalable and customer-focused programs that help
                 organizations grow efficiently, backed by real-time
                 visibility into every interaction.
+              </p>
+
+              <p className="mt-5 text-base leading-7 text-slate-500">
+                Explore our{" "}
+                <Link to="/services" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+                  services
+                </Link>
+                , the{" "}
+                <Link to="/industries" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+                  industries we serve
+                </Link>{" "}
+                or{" "}
+                <Link to="/contact" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+                  get in touch
+                </Link>
+                .
               </p>
 
               <div className="mt-9 space-y-4">

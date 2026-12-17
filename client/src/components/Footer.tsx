@@ -171,10 +171,10 @@ function Footer() {
 
           <div className="flex items-center gap-6">
             <Link to="/faq" className="transition hover:text-white/70">
-              Privacy Policy
+              FAQ
             </Link>
-            <Link to="/faq" className="transition hover:text-white/70">
-              Terms
+            <Link to="/contact" className="transition hover:text-white/70">
+              Contact
             </Link>
           </div>
         </div>

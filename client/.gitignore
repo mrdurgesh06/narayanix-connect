@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Build-time prerender bundle (scripts/seo-postbuild.mjs)
+.ssr

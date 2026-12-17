@@ -1,40 +1,33 @@
+import { lazy, Suspense } from "react";
 import { SettingsProvider } from "./context/SettingsContext";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 
-// Layout
-import MainLayout from "./layouts/MainLayout";
-
-// Public Pages
-import Home from "./pages/Home";
-import About from "./pages/About";
-import ServicesPage from "./pages/ServicesPage";
-import IndustriesPage from "./pages/IndustriesPage";
-import Contact from "./pages/Contact";
-import Proposal from "./pages/Proposal";
-import FAQ from "./pages/FAQ";
-import VerifyCertificate from "./pages/VerifyCertificate";
+// Public website (shared with the build-time prerender)
+import { publicRoutes } from "./routes/publicRoutes";
 import RouteSeo from "./components/RouteSeo";
 
 // Admin
-import Login from "./admin/Login";
-import Dashboard from "./admin/Dashboard";
-import Contacts from "./admin/Contacts";
-import Proposals from "./admin/Proposals";
-import AllCertificates from "./admin/certificates/AllCertificates";
-import GenerateCertificate from "./admin/certificates/GenerateCertificate";
-import BulkGenerate from "./admin/certificates/BulkGenerate";
-import CertificateSettings from "./admin/certificates/CertificateSettings";
-import CompanyLogos from "./admin/certificates/CompanyLogos";
-import Projects from "./admin/certificates/Projects";
-import Signatories from "./admin/certificates/Signatories";
-import Settings from "./admin/Settings";
-import Users from "./admin/Users";
-import ChangePassword from "./admin/ChangePassword";
 import RequireAccess from "./admin/RequireAccess";
 import { PERMISSIONS } from "./admin/auth";
-import AdminLayout from "./admin/AdminLayout";
 import ProtectedRoute from "./admin/ProtectedRoute";
+
+// Admin pages are loaded only when an admin opens them, so visitors of the public website never download them.
+const Login = lazy(() => import("./admin/Login"));
+const Dashboard = lazy(() => import("./admin/Dashboard"));
+const Contacts = lazy(() => import("./admin/Contacts"));
+const Proposals = lazy(() => import("./admin/Proposals"));
+const AllCertificates = lazy(() => import("./admin/certificates/AllCertificates"));
+const GenerateCertificate = lazy(() => import("./admin/certificates/GenerateCertificate"));
+const BulkGenerate = lazy(() => import("./admin/certificates/BulkGenerate"));
+const CertificateSettings = lazy(() => import("./admin/certificates/CertificateSettings"));
+const CompanyLogos = lazy(() => import("./admin/certificates/CompanyLogos"));
+const Projects = lazy(() => import("./admin/certificates/Projects"));
+const Signatories = lazy(() => import("./admin/certificates/Signatories"));
+const Settings = lazy(() => import("./admin/Settings"));
+const Users = lazy(() => import("./admin/Users"));
+const ChangePassword = lazy(() => import("./admin/ChangePassword"));
+const AdminLayout = lazy(() => import("./admin/AdminLayout"));
 
 function App() {
   return (
@@ -44,47 +37,12 @@ function App() {
 
       <RouteSeo />
 
+      <Suspense fallback={<div className="min-h-screen bg-slate-50" aria-busy="true" />}>
       <Routes>
 
-        {/* Public Website */}
+        {/* Public Website (+ certificate verification + real 404) */}
 
-        <Route element={<MainLayout />}>
-
-          <Route path="/" element={<Home />} />
-
-          <Route path="/about" element={<About />} />
-
-          <Route
-            path="/services"
-            element={<ServicesPage />}
-          />
-
-          <Route
-            path="/industries"
-            element={<IndustriesPage />}
-          />
-
-          <Route
-            path="/contact"
-            element={<Contact />}
-          />
-
-          <Route
-            path="/proposal"
-            element={<Proposal />}
-          />
-
-          
-          <Route
-            path="/faq"
-            element={<FAQ />}
-          />
-
-          {/* Certificate verification (the QR code on every certificate opens /verify/<ID>) */}
-          <Route path="/verify" element={<VerifyCertificate />} />
-          <Route path="/verify/:id" element={<VerifyCertificate />} />
-
-        </Route>
+        {publicRoutes}
 
         {/* Admin Login */}
 
@@ -168,6 +126,7 @@ function App() {
         </Route>
 
       </Routes>
+      </Suspense>
 
         </SettingsProvider>
 

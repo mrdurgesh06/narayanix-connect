@@ -261,6 +261,18 @@ function ServicesPage() {
         </Container>
       </section>
 
+      <p className="bg-surface pb-16 text-center text-sm text-slate-500">
+        Looking for sector-specific support? See the{" "}
+        <Link to="/industries" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+          industries we serve
+        </Link>{" "}
+        or{" "}
+        <Link to="/contact" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+          contact our team
+        </Link>
+        .
+      </p>
+
       {/* Platform */}
       <section className="relative overflow-hidden bg-navy-950 py-24 lg:py-28">
         <div className="pointer-events-none absolute inset-0 bg-grid" />

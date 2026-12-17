@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { BadgeCheck, Download, Search, ShieldAlert, ShieldX } from "lucide-react";
 import axios from "axios";
 
@@ -66,7 +66,7 @@ function VerifyCertificate() {
             Verify a Certificate
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm text-slate-600 sm:text-base">
-            Enter the Certificate ID printed on an internship or training certificate issued by NarayaniX
+            Enter the Certificate ID printed on an internship or training certificate issued by Narayanix
             Connect, or scan the QR code on it.
           </p>
         </div>
@@ -99,7 +99,7 @@ function VerifyCertificate() {
               <h2 className="mt-3 text-lg font-extrabold text-red-700">Certificate not found</h2>
               <p className="mt-1 text-sm text-red-700/80">
                 No certificate matches this ID. Please check the ID and try again. If you still think it is
-                genuine, contact NarayaniX Connect.
+                genuine, contact Narayanix Connect.
               </p>
             </div>
           )}
@@ -111,6 +111,27 @@ function VerifyCertificate() {
           )}
 
           {state.kind === "found" && <Result cert={state.cert} branding={state.branding} />}
+
+          {state.kind === "idle" && (
+            <div className="mx-auto max-w-3xl rounded-2xl border border-navy-950/5 bg-white p-6 sm:p-8">
+              <h2 className="text-lg font-extrabold text-navy-950">How certificate verification works</h2>
+              <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-600">
+                <li>Find the Certificate ID printed on the certificate (for example NXC-INT-2026-7K9Q2M), or scan its QR code.</li>
+                <li>Enter the ID above and press Verify. The QR code opens the same check directly.</li>
+                <li>
+                  You will see whether the certificate was issued by Narayanix Connect and whether it is still valid, along with the
+                  holder's name, programme and dates. A withdrawn certificate is clearly marked as no longer valid.
+                </li>
+              </ol>
+              <p className="mt-4 text-sm text-slate-500">
+                Results for individual certificates are private to the person who checks them and are not listed on search engines. Need help?{" "}
+                <Link to="/contact" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+                  Contact Narayanix Connect
+                </Link>
+                .
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </section>
@@ -139,8 +160,8 @@ function Result({ cert, branding }: { cert: PublicCertificate; branding: Brandin
             </h2>
             <p className={`mt-1 text-sm ${revoked ? "text-red-700/80" : "text-emerald-800/80"}`}>
               {revoked
-                ? "NarayaniX Connect has withdrawn this certificate. It is no longer valid."
-                : "Issued by NarayaniX Connect. The details below match our records."}
+                ? "Narayanix Connect has withdrawn this certificate. It is no longer valid."
+                : "Issued by Narayanix Connect. The details below match our records."}
             </p>
           </div>
         </div>

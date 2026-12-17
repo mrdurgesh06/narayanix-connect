@@ -1,57 +1,13 @@
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import { ChevronDown, HelpCircle } from "lucide-react";
 
 import Container from "../components/ui/Container";
 import CTA from "../components/CTA";
+import { FAQS } from "../seo/siteContent";
 
-const faqs = [
-  {
-    question: "What does NARAYANIX Connect actually do?",
-    answer:
-      "We design and run technology-enabled customer experience, sales enablement and business operations programs — covering customer support, lead management, digital engagement, back-office operations and quality assurance, all backed by a live analytics platform.",
-  },
-  {
-    question: "How is this different from a traditional call center?",
-    answer:
-      "A traditional call center sells seats. We build outcomes-focused programs: dedicated teams trained on your product, integrated with your CRM, and measured against the metrics that matter to your business — not just call volume.",
-  },
-  {
-    question: "How quickly can a new program go live?",
-    answer:
-      "Most programs move from kickoff to live operations in 3-6 weeks, depending on hiring volume, training complexity and system integrations required.",
-  },
-  {
-    question: "Can you integrate with our existing CRM and tools?",
-    answer:
-      "Yes. Our platform is built to integrate with common CRM, helpdesk and telephony systems, so your team works inside the tools you already use rather than a separate silo.",
-  },
-  {
-    question: "How do you measure and maintain quality?",
-    answer:
-      "Every interaction is scored against a quality framework built around your standards, with continuous monitoring, coaching loops and AI-assisted sentiment analysis surfaced directly on your dashboard.",
-  },
-  {
-    question: "Can programs scale up or down with our business?",
-    answer:
-      "Yes — teams are built to flex with seasonality and growth. We can add capacity in days for peak periods and scale back down without disrupting service quality.",
-  },
-  {
-    question: "What industries do you work with?",
-    answer:
-      "We support enterprises across healthcare, BFSI, real estate, e-commerce, education, travel & hospitality, automotive and more, adapting workflows to each industry's compliance and customer expectations.",
-  },
-  {
-    question: "How is pricing structured?",
-    answer:
-      "Pricing depends on program scope, channel mix and coverage hours. Book a demo and we'll put together a proposal built around your specific requirements rather than a generic rate card.",
-  },
-  {
-    question: "Is our data handled securely?",
-    answer:
-      "Yes. We follow enterprise-grade data handling practices with role-based access controls, secure infrastructure and confidentiality agreements as standard across every engagement.",
-  },
-];
+const faqs = FAQS;
 
 function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -131,25 +87,34 @@ function FAQ() {
                     />
                   </button>
 
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                        className="overflow-hidden"
-                      >
-                        <p className="px-6 pb-5 text-sm leading-7 text-slate-500">
-                          {faq.answer}
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                  {/* The answer is always in the page (so search engines read every answer); closed ones are collapsed. */}
+                  <motion.div
+                    initial={false}
+                    animate={{ height: isOpen ? "auto" : 0, opacity: isOpen ? 1 : 0 }}
+                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                    className="overflow-hidden"
+                    aria-hidden={!isOpen}
+                  >
+                    <p className="px-6 pb-5 text-sm leading-7 text-slate-500">
+                      {faq.answer}
+                    </p>
+                  </motion.div>
                 </motion.div>
               );
             })}
           </div>
+
+          <p className="mx-auto mt-10 max-w-3xl text-center text-sm text-slate-500">
+            Can't find your answer? Browse our{" "}
+            <Link to="/services" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+              services
+            </Link>{" "}
+            or{" "}
+            <Link to="/contact" className="font-semibold text-navy-700 underline-offset-4 hover:text-gold-600 hover:underline">
+              contact us
+            </Link>
+            .
+          </p>
         </Container>
       </section>
 

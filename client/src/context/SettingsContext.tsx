@@ -32,7 +32,7 @@ type SettingsContextType = {
 };
 
 const defaultSettings: Settings = {
-  companyName: "NARAYANIX Connect",
+  companyName: "Narayanix Connect",
   email: "info@narayanixconnect.in",
   phone: "+91 97614 95457",
   address: "India",
@@ -44,7 +44,7 @@ const defaultSettings: Settings = {
   instagram: "",
   youtube: "",
   whatsapp: "",
-  copyright: "© 2026 NARAYANIX Connect",
+  copyright: "© 2026 Narayanix Connect",
   googleMap: "",
   analytics: "",
 };

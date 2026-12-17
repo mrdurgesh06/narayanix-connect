@@ -1,84 +1,107 @@
-// Runs after `vite build`. For every public page it writes dist/<page>/index.html with that page's own
-// <title>, description and canonical already in the HTML, so search engines see correct tags on the very
-// first response (before any JavaScript runs). It also checks that the public routes match the sitemap.
+// Runs after the client build and the SSR build (see "build" in package.json).
+//
+// For every public page it writes dist/<route>/index.html containing
+//   - the page's own <title>, description, canonical, robots, Open Graph / Twitter tags and JSON-LD, and
+//   - the real page content (headings, text and links) rendered to HTML,
+// so search engines see everything on the very first response, before any JavaScript runs.
+//
+// It also writes
+//   - dist/app-shell.html  noindex shell with an empty root, served for /verify/<id> and /admin/* (render.yaml)
+//   - dist/404.html        a real "Page not found" page, noindex
+//
+// All page data comes from src/seo/* (one source of truth, also used by the running app and the tests).
 
-// Keep PAGES in sync with src/components/RouteSeo.tsx.
+import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+const dist = resolve("dist");
+const ssrEntry = resolve(".ssr", "entry-server.js");
 
-const SITE = "https://narayanixconnect.in";
-const BRAND = "NarayaniX Connect";
+if (!existsSync(join(dist, "index.html"))) throw new Error("dist/index.html not found. Run `vite build` first.");
+if (!existsSync(ssrEntry)) throw new Error(".ssr/entry-server.js not found. Run `vite build --ssr src/entry-server.tsx --outDir .ssr` first.");
 
-const PAGES = {
-  "/about": [
-    `About Us | ${BRAND}`,
-    "Learn about NarayaniX Connect: who we are, how we work and how we help growing enterprises deliver better customer experience and run smarter business operations.",
-  ],
-  "/services": [
-    `Services: Customer Experience, Sales Enablement & Operations | ${BRAND}`,
-    "Explore NarayaniX Connect services: customer experience, business operations, sales enablement and digital engagement, delivered with technology and quality monitoring.",
-  ],
-  "/industries": [
-    `Industries We Serve: Healthcare, BFSI, E-commerce, Education | ${BRAND}`,
-    "NarayaniX Connect supports healthcare, BFSI, e-commerce, education and other industries with customer experience and business operations programs.",
-  ],
-  "/faq": [`FAQ | ${BRAND}`, "Answers to common questions about NarayaniX Connect, our services and how we work with clients."],
-  "/contact": [`Contact Us | ${BRAND}`, "Get in touch with NarayaniX Connect for customer experience and business operations support."],
-  "/proposal": [
-    `Book a Demo / Request a Proposal | ${BRAND}`,
-    "Request a demo or a tailored proposal from NarayaniX Connect for your customer experience and business operations needs.",
-  ],
-  "/verify": [
-    `Verify a Certificate | ${BRAND}`,
-    "Verify an internship or training certificate issued by NarayaniX Connect using its Certificate ID or QR code.",
-  ],
-};
+const { renderPage, PAGES, seoFor, schemaGraph, ROBOTS_INDEX, ROBOTS_NOINDEX, SITE_URL, OG_IMAGE } = await import(pathToFileURL(ssrEntry).href);
 
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-try {
-  const dist = "dist";
-  const indexPath = join(dist, "index.html");
-  if (!existsSync(indexPath)) {
-    console.log("[seo] dist/index.html not found, skipping.");
-    process.exit(1);
+// Google Search Console HTML-tag verification, only if the site owner supplies a token.
+// (A DNS TXT verification needs nothing here and must simply stay in place.)
+const token = (process.env.GOOGLE_SITE_VERIFICATION || "").trim();
+if (token && !/^[A-Za-z0-9_-]+$/.test(token)) throw new Error("GOOGLE_SITE_VERIFICATION must contain only letters, digits, _ and -");
+
+const template = readFileSync(join(dist, "index.html"), "utf8");
+if (!template.includes("<!--seo:start-->") || !template.includes("<!--seo:end-->")) throw new Error("index.html lost its seo markers.");
+const ROOT = '<div id="root"></div>';
+if (!template.includes(ROOT)) throw new Error('Could not find <div id="root"></div> in dist/index.html');
+
+function headFor({ title, description, canonical, noindex, jsonld }) {
+  const lines = [`<title>${esc(title)}</title>`];
+  if (description) lines.push(`<meta name="description" content="${esc(description)}" />`);
+  lines.push(`<meta name="robots" content="${noindex ? ROBOTS_NOINDEX : ROBOTS_INDEX}" />`);
+  if (canonical) lines.push(`<link rel="canonical" href="${esc(canonical)}" />`);
+  if (token) lines.push(`<meta name="google-site-verification" content="${token}" />`);
+  if (!noindex) {
+    lines.push(
+      `<meta property="og:type" content="website" />`,
+      `<meta property="og:site_name" content="Narayanix Connect" />`,
+      `<meta property="og:locale" content="en_IN" />`,
+      `<meta property="og:title" content="${esc(title)}" />`,
+      `<meta property="og:description" content="${esc(description)}" />`,
+      `<meta property="og:url" content="${esc(canonical)}" />`,
+      `<meta property="og:image" content="${OG_IMAGE.url}" />`,
+      `<meta property="og:image:width" content="${OG_IMAGE.width}" />`,
+      `<meta property="og:image:height" content="${OG_IMAGE.height}" />`,
+      `<meta property="og:image:alt" content="${esc(OG_IMAGE.alt)}" />`,
+      `<meta name="twitter:card" content="summary_large_image" />`,
+      `<meta name="twitter:title" content="${esc(title)}" />`,
+      `<meta name="twitter:description" content="${esc(description)}" />`,
+      `<meta name="twitter:image" content="${OG_IMAGE.url}" />`,
+    );
   }
-
-  const base = readFileSync(indexPath, "utf8");
-
-  for (const [route, [title, description]] of Object.entries(PAGES)) {
-    const url = `${SITE}${route}`;
-    let html = base;
-
-    html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`);
-    html = html.replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, `$1${esc(description)}$2`);
-    html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`);
-    html = html.replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${url}$2`);
-    html = html.replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${esc(title)}$2`);
-    html = html.replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(title)}$2`);
-    html = html.replace(/(<meta property="og:description"\s+content=")[^"]*(")/, `$1${esc(description)}$2`);
-    html = html.replace(/(<meta name="twitter:description"\s+content=")[^"]*(")/, `$1${esc(description)}$2`);
-
-    html = html.replace(/<div id="root">[\s\S]*?<ul>/, '<div id="root"><h1>' + esc(title.split(" | ")[0]) + '</h1><p>' + esc(description) + '</p><ul>');
-    if (!html.includes('rel="canonical" href="' + url + '"')) throw Error("Canonical missing: " + route);
-    const folder = join(dist, route);
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, "index.html"), html);
-  }
-
-  const sitemapPath = join(dist, "sitemap.xml");
-  const map = readFileSync(sitemapPath, "utf8");
-  for (const path of ["/", ...Object.keys(PAGES)]) {
-    if (!map.includes("<loc>" + SITE + path + "</loc>")) throw Error("Missing sitemap entry " + path);
-  }
-  const token = process.env.GOOGLE_SITE_VERIFICATION;
-  if (token) {
-    if (!/^[A-Za-z0-9_-]+$/.test(token)) throw Error("Expected only Google verification token");
-    writeFileSync(indexPath, base.replace("</head>", '<meta name="google-site-verification" content="' + token + '"></head>'));
-  }
-  console.log("[seo] Public pages and sitemap checked.");
-} catch (error) {
-  console.error(error);
-  process.exitCode = 1;
+  if (jsonld) lines.push(`<script type="application/ld+json" id="jsonld">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script>`);
+  return lines.map((l) => "    " + l).join("\n");
 }
+
+function build({ route, body, ...seo }) {
+  const head = headFor(seo);
+  let html = template.replace(/<!--seo:start-->[\s\S]*?<!--seo:end-->/, `<!--seo:start-->\n${head}\n    <!--seo:end-->`);
+  html = html.replace(ROOT, `<div id="root">${body}</div>`);
+  return html;
+}
+
+function write(file, html) {
+  mkdirSync(join(file, ".."), { recursive: true });
+  writeFileSync(file, html);
+}
+
+// Public pages
+for (const page of PAGES) {
+  const r = seoFor(page.path, SITE_URL);
+  const html = build({
+    body: renderPage(page.path),
+    title: r.title,
+    description: r.description,
+    canonical: r.canonical,
+    noindex: r.noindex,
+    jsonld: schemaGraph(page.path),
+  });
+  write(page.path === "/" ? join(dist, "index.html") : join(dist, page.path, "index.html"), html);
+}
+
+// App shell for dynamic URLs (certificate results, admin): never indexed, no canonical, empty root.
+write(join(dist, "app-shell.html"), build({ body: "", title: seoFor("/admin", SITE_URL).title, description: "", canonical: null, noindex: true, jsonld: null }));
+
+// Genuine 404 page.
+write(join(dist, "404.html"), build({ body: renderPage("/this-page-does-not-exist"), title: seoFor("/404", SITE_URL).title, description: "", canonical: null, noindex: true, jsonld: null }));
+
+// The sitemap must list exactly the canonical, indexable pages.
+const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
+const inMap = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
+const expected = PAGES.filter((p) => p.inSitemap && p.indexable).map((p) => (p.path === "/" ? `${SITE_URL}/` : `${SITE_URL}${p.path}`)).sort();
+if (JSON.stringify(inMap) !== JSON.stringify(expected)) {
+  throw new Error(`sitemap.xml does not match the indexable pages.\n  sitemap : ${inMap.join(", ")}\n  expected: ${expected.join(", ")}`);
+}
+
+if (!process.env.KEEP_SSR) rmSync(resolve(".ssr"), { recursive: true, force: true });
+console.log(`[seo] Prerendered ${PAGES.length} pages + app-shell.html + 404.html; sitemap matches (${expected.length} URLs).${token ? " GSC token injected." : ""}`);

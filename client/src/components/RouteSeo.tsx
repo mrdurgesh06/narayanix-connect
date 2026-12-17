@@ -1,72 +1,20 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
+import { useSettings } from "../context/SettingsContext";
+import { cleanProfiles, OG_IMAGE, SITE_URL } from "../seo/config";
+import { ROBOTS_INDEX, ROBOTS_NOINDEX, seoFor } from "../seo/pages";
+import { schemaGraph } from "../seo/schema";
+
 /**
- * Sets the title, description, canonical URL, social tags and robots meta for every page.
- * (The site is a single-page app, so without this every URL would share the home page's tags.)
- * Keep the PAGES list in sync with scripts/seo-postbuild.mjs.
+ * Keeps the title, description, canonical URL, social tags, robots meta and JSON-LD in step with the page
+ * while people move around the single-page app. The same values are written into the HTML of every public
+ * page at build time (scripts/seo-postbuild.mjs), so crawlers get them before any JavaScript runs.
+ * All values come from src/seo, the single source of truth.
  */
 
-const SITE = "https://narayanixconnect.in";
-const BRAND = "NarayaniX Connect";
-
-type PageSeo = { title: string; description: string; noindex?: boolean };
-
-const PAGES: Record<string, PageSeo> = {
-  "/": {
-    title: "NarayaniX Connect | Customer Support & BPO Services in India",
-    description:
-      "NarayaniX Connect designs and runs technology-enabled customer experience, sales enablement and business operations programs for growing enterprises, built on real-time analytics, CRM integration and AI-assisted quality monitoring.",
-  },
-  "/about": {
-    title: `About Us | ${BRAND}`,
-    description:
-      "Learn about NarayaniX Connect: who we are, how we work and how we help growing enterprises deliver better customer experience and run smarter business operations.",
-  },
-  "/services": {
-    title: `Services: Customer Experience, Sales Enablement & Operations | ${BRAND}`,
-    description:
-      "Explore NarayaniX Connect services: customer experience, business operations, sales enablement and digital engagement, delivered with technology and quality monitoring.",
-  },
-  "/industries": {
-    title: `Industries We Serve: Healthcare, BFSI, E-commerce, Education | ${BRAND}`,
-    description:
-      "NarayaniX Connect supports healthcare, BFSI, e-commerce, education and other industries with customer experience and business operations programs.",
-  },
-  "/faq": {
-    title: `FAQ | ${BRAND}`,
-    description: "Answers to common questions about NarayaniX Connect, our services and how we work with clients.",
-  },
-  "/contact": {
-    title: `Contact Us | ${BRAND}`,
-    description: "Get in touch with NarayaniX Connect for customer experience and business operations support.",
-  },
-  "/proposal": {
-    title: `Book a Demo / Request a Proposal | ${BRAND}`,
-    description: "Request a demo or a tailored proposal from NarayaniX Connect for your customer experience and business operations needs.",
-  },
-  "/verify": {
-    title: `Verify a Certificate | ${BRAND}`,
-    description:
-      "Verify an internship or training certificate issued by NarayaniX Connect using its Certificate ID or QR code.",
-  },
-};
-
-const NOT_INDEXED: PageSeo = { title: BRAND, description: "", noindex: true };
-
-function seoFor(pathname: string): PageSeo {
-  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-
-  if (PAGES[path]) return PAGES[path];
-  if (path.startsWith("/verify/")) {
-    return { title: `Certificate Verification | ${BRAND}`, description: "", noindex: true };
-  }
-  if (path.startsWith("/admin")) return { ...NOT_INDEXED, title: `Admin | ${BRAND}` };
-  return { ...NOT_INDEXED, title: `Page not found | ${BRAND}` };
-}
-
-function setMeta(selector: string, attr: "name" | "property", key: string, content: string) {
-  let el = document.head.querySelector<HTMLMetaElement>(selector);
+function setMeta(attr: "name" | "property", key: string, content: string) {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
   if (!el) {
     el = document.createElement("meta");
     el.setAttribute(attr, key);
@@ -75,40 +23,61 @@ function setMeta(selector: string, attr: "name" | "property", key: string, conte
   el.setAttribute("content", content);
 }
 
+function setCanonical(href: string | null) {
+  let el = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!href) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement("link");
+    el.rel = "canonical";
+    document.head.appendChild(el);
+  }
+  el.href = href;
+}
+
+function setJsonLd(data: unknown | null) {
+  let el = document.head.querySelector<HTMLScriptElement>("script#jsonld");
+  if (!data) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement("script");
+    el.type = "application/ld+json";
+    el.id = "jsonld";
+    document.head.appendChild(el);
+  }
+  el.textContent = JSON.stringify(data);
+}
+
 function RouteSeo() {
   const { pathname } = useLocation();
+  const { settings } = useSettings();
+  const profiles = cleanProfiles([settings.facebook, settings.linkedin, settings.instagram, settings.youtube]).join("|");
 
   useEffect(() => {
-    const seo = seoFor(pathname);
-    const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-    const url = `${SITE}${path === "/" ? "/" : path}`;
+    const seo = seoFor(pathname, SITE_URL);
 
     document.title = seo.title;
+    setMeta("name", "robots", seo.noindex ? ROBOTS_NOINDEX : ROBOTS_INDEX);
+    setCanonical(seo.canonical);
 
+    setMeta("property", "og:title", seo.title);
+    setMeta("name", "twitter:title", seo.title);
     if (seo.description) {
-      setMeta('meta[name="description"]', "name", "description", seo.description);
-      setMeta('meta[property="og:description"]', "property", "og:description", seo.description);
-      setMeta('meta[name="twitter:description"]', "name", "twitter:description", seo.description);
+      setMeta("name", "description", seo.description);
+      setMeta("property", "og:description", seo.description);
+      setMeta("name", "twitter:description", seo.description);
+    } else {
+      document.head.querySelector('meta[name="description"]')?.remove();
     }
+    if (seo.canonical) setMeta("property", "og:url", seo.canonical);
+    setMeta("property", "og:image", OG_IMAGE.url);
 
-    setMeta('meta[property="og:title"]', "property", "og:title", seo.title);
-    setMeta('meta[name="twitter:title"]', "name", "twitter:title", seo.title);
-    setMeta('meta[property="og:url"]', "property", "og:url", url);
-    setMeta(
-      'meta[name="robots"]',
-      "name",
-      "robots",
-      seo.noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large, max-snippet:-1"
-    );
-
-    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement("link");
-      canonical.rel = "canonical";
-      document.head.appendChild(canonical);
-    }
-    canonical.href = url;
-  }, [pathname]);
+    setJsonLd(seo.noindex ? null : schemaGraph(pathname, profiles ? profiles.split("|") : []));
+  }, [pathname, profiles]);
 
   return null;
 }
